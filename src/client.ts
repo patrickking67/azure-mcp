@@ -51,27 +51,93 @@ export function formatResult(value: JsonValue): { content: { type: "text"; text:
   return { content: [{ type: "text", text: JSON.stringify(value, null, 2) }] };
 }
 
-type HttpResult = { status: number; statusText: string; ok: boolean; body: JsonValue };
+type HttpResult = { status: number; statusText: string; ok: boolean; body: JsonValue; attempts: number };
+
+// Azure's front door (management.azure.com, graph.microsoft.com) sometimes answers with an HTML
+// "The request is blocked." page and HTTP 403 before the request reaches the service. It comes and goes
+// per request: the same call with the same token succeeds a moment later. Throttling (429) and
+// transient gateway errors behave the same way. These are retried here so one bad edge answer
+// does not fail a tool call.
+export const EDGE_BLOCK_PATTERN = /The request is blocked\./i;
+const IDEMPOTENT = new Set(["GET", "HEAD", "PUT", "DELETE", "OPTIONS"]);
+
+export function isEdgeBlock(status: number, text: string): boolean {
+  return status === 403 && EDGE_BLOCK_PATTERN.test(text) && /<html/i.test(text);
+}
+
+/** Whether a response or network failure should be retried. Never retries a non-idempotent call that may have reached the service. */
+export function shouldRetry(method: string, status: number | undefined, text: string): boolean {
+  if (status === undefined) return IDEMPOTENT.has(method); // network error: the service may have seen it
+  if (status === 429) return true; // the service refused it; nothing ran
+  if (isEdgeBlock(status, text)) return true; // blocked at the edge; nothing reached the service
+  if (status === 502 || status === 503 || status === 504) return IDEMPOTENT.has(method);
+  return false;
+}
+
+/** Delay before the next attempt: Retry-After when given (capped), otherwise exponential backoff with jitter. */
+export function retryDelayMs(attempt: number, retryAfter: string | null, random: () => number = Math.random): number {
+  const cap = 20_000;
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, cap);
+    const at = Date.parse(retryAfter);
+    if (Number.isFinite(at)) return Math.min(Math.max(at - Date.now(), 0), cap);
+  }
+  const base = Math.min(1000 * 2 ** (attempt - 1), 16_000);
+  return Math.round(base / 2 + random() * (base / 2));
+}
+
+function maxAttempts(): number {
+  const configured = Number(envValue("AZURE_HTTP_MAX_ATTEMPTS"));
+  return Number.isInteger(configured) && configured >= 1 && configured <= 12 ? configured : 7;
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function httpJson(url: URL, resource: string, method: string, body?: JsonValue, extraHeaders?: Record<string, string>): Promise<HttpResult> {
-  const token = await getToken(resource);
-  const headers: Record<string, string> = { Accept: "application/json", Authorization: `Bearer ${token}`, ...(extraHeaders ?? {}) };
-  const init: RequestInit = { method, headers };
-  if (body !== undefined) {
-    headers["Content-Type"] = "application/json";
-    init.body = JSON.stringify(body);
-  }
-  const response = await fetch(url, init);
-  const text = await response.text();
-  let parsed: JsonValue = null;
-  if (text) {
-    try {
-      parsed = JSON.parse(text) as JsonValue;
-    } catch {
-      parsed = { raw: text };
+  const limit = maxAttempts();
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= limit; attempt++) {
+    const token = await getToken(resource);
+    const headers: Record<string, string> = { Accept: "application/json", Authorization: `Bearer ${token}`, ...(extraHeaders ?? {}) };
+    const init: RequestInit = { method, headers };
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(body);
     }
+    let response: Response;
+    try {
+      response = await fetch(url, init);
+    } catch (error) {
+      lastError = error;
+      if (attempt < limit && shouldRetry(method, undefined, "")) {
+        await sleep(retryDelayMs(attempt, null));
+        continue;
+      }
+      throw error;
+    }
+    const text = await response.text();
+    if (!response.ok && attempt < limit && shouldRetry(method, response.status, text)) {
+      await sleep(retryDelayMs(attempt, response.headers.get("retry-after")));
+      continue;
+    }
+    let parsed: JsonValue = null;
+    if (text) {
+      try {
+        parsed = JSON.parse(text) as JsonValue;
+      } catch {
+        parsed = isEdgeBlock(response.status, text)
+          ? {
+              error: "EdgeBlocked",
+              message: `Azure's front door blocked this request ${attempt} time(s) in a row ("The request is blocked."). The request did not reach the service, so nothing changed. This is intermittent and tied to the network path (VPN or WARP egress); retry shortly, or raise AZURE_HTTP_MAX_ATTEMPTS.`,
+              ref: (text.match(/Ref A:\s*([A-F0-9]+)/i) ?? [])[1] ?? null,
+            }
+          : { raw: text };
+      }
+    }
+    return { status: response.status, statusText: response.statusText, ok: response.ok, body: parsed, attempts: attempt };
   }
-  return { status: response.status, statusText: response.statusText, ok: response.ok, body: parsed };
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
 // When ARM rejects an api-version it lists the supported ones in the error; pick the newest stable and retry once.

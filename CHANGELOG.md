@@ -4,6 +4,12 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- ARM, Graph, Key Vault and Log Analytics calls retry when Azure's front door answers with its HTML "The request is blocked." page (HTTP 403). That block is intermittent and per request, and the request never reaches the service, so any method is retried. Throttling (429) is retried for any method and honours `Retry-After`; 502/503/504 and network errors are retried only for idempotent methods (GET, PUT, DELETE). Up to 7 attempts with exponential backoff and jitter; set `AZURE_HTTP_MAX_ATTEMPTS` (1 to 12) to change it.
+- A final edge block is reported as `EdgeBlocked` with a plain explanation and the Ref A id, instead of the raw HTML page.
+- `Az_CLI` (read tier) re-runs a command up to 4 times when the CLI reports the edge block as "JSON is invalid". `Az_CLI_Run` writes are not re-run; they get a hint to check whether the change took effect first.
+
 ### Security
 
 - `Az_CLI` and `Az_CLI_Run` now classify the argv that actually runs, including the `--subscription` value added from `subscription_id`. Before, `subscription_id: "@/path"` made the ungated read tool read a local file and echo it in the CLI's warning. `subscription_id` values starting with `@`, `~`, `-` or whitespace are refused.

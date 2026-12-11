@@ -34901,25 +34901,82 @@ var baseOf = (r) => ({ id: r.id ?? null, name: r.name ?? null, location: r.locat
 function formatResult(value) {
   return { content: [{ type: "text", text: JSON.stringify(value, null, 2) }] };
 }
+var EDGE_BLOCK_PATTERN = /The request is blocked\./i;
+var IDEMPOTENT = /* @__PURE__ */ new Set(["GET", "HEAD", "PUT", "DELETE", "OPTIONS"]);
+function isEdgeBlock(status, text) {
+  return status === 403 && EDGE_BLOCK_PATTERN.test(text) && /<html/i.test(text);
+}
+function shouldRetry(method, status, text) {
+  if (status === void 0)
+    return IDEMPOTENT.has(method);
+  if (status === 429)
+    return true;
+  if (isEdgeBlock(status, text))
+    return true;
+  if (status === 502 || status === 503 || status === 504)
+    return IDEMPOTENT.has(method);
+  return false;
+}
+function retryDelayMs(attempt2, retryAfter, random = Math.random) {
+  const cap = 2e4;
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0)
+      return Math.min(seconds * 1e3, cap);
+    const at = Date.parse(retryAfter);
+    if (Number.isFinite(at))
+      return Math.min(Math.max(at - Date.now(), 0), cap);
+  }
+  const base = Math.min(1e3 * 2 ** (attempt2 - 1), 16e3);
+  return Math.round(base / 2 + random() * (base / 2));
+}
+function maxAttempts() {
+  const configured = Number(envValue("AZURE_HTTP_MAX_ATTEMPTS"));
+  return Number.isInteger(configured) && configured >= 1 && configured <= 12 ? configured : 7;
+}
+var sleep2 = (ms) => new Promise((resolve2) => setTimeout(resolve2, ms));
 async function httpJson(url2, resource, method, body, extraHeaders) {
-  const token = await getToken(resource);
-  const headers = { Accept: "application/json", Authorization: `Bearer ${token}`, ...extraHeaders ?? {} };
-  const init = { method, headers };
-  if (body !== void 0) {
-    headers["Content-Type"] = "application/json";
-    init.body = JSON.stringify(body);
-  }
-  const response = await fetch(url2, init);
-  const text = await response.text();
-  let parsed = null;
-  if (text) {
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      parsed = { raw: text };
+  const limit = maxAttempts();
+  let lastError;
+  for (let attempt2 = 1; attempt2 <= limit; attempt2++) {
+    const token = await getToken(resource);
+    const headers = { Accept: "application/json", Authorization: `Bearer ${token}`, ...extraHeaders ?? {} };
+    const init = { method, headers };
+    if (body !== void 0) {
+      headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(body);
     }
+    let response;
+    try {
+      response = await fetch(url2, init);
+    } catch (error62) {
+      lastError = error62;
+      if (attempt2 < limit && shouldRetry(method, void 0, "")) {
+        await sleep2(retryDelayMs(attempt2, null));
+        continue;
+      }
+      throw error62;
+    }
+    const text = await response.text();
+    if (!response.ok && attempt2 < limit && shouldRetry(method, response.status, text)) {
+      await sleep2(retryDelayMs(attempt2, response.headers.get("retry-after")));
+      continue;
+    }
+    let parsed = null;
+    if (text) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = isEdgeBlock(response.status, text) ? {
+          error: "EdgeBlocked",
+          message: `Azure's front door blocked this request ${attempt2} time(s) in a row ("The request is blocked."). The request did not reach the service, so nothing changed. This is intermittent and tied to the network path (VPN or WARP egress); retry shortly, or raise AZURE_HTTP_MAX_ATTEMPTS.`,
+          ref: (text.match(/Ref A:\s*([A-F0-9]+)/i) ?? [])[1] ?? null
+        } : { raw: text };
+      }
+    }
+    return { status: response.status, statusText: response.statusText, ok: response.ok, body: parsed, attempts: attempt2 };
   }
-  return { status: response.status, statusText: response.statusText, ok: response.ok, body: parsed };
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 function extractSupportedApiVersion(details, requested) {
   const text = JSON.stringify(details ?? "");
@@ -67459,6 +67516,7 @@ function fullArgv(input2) {
 function classifyInput(input2) {
   return classify(fullArgv(input2));
 }
+var CLI_EDGE_BLOCK = /JSON is invalid: Expecting value: line 1 column 1|The request is blocked/;
 async function execute(tool, input2, check2) {
   const argv = argvOf(input2);
   const full = fullArgv(input2);
@@ -67467,7 +67525,13 @@ async function execute(tool, input2, check2) {
     throw new Error(`${tool} refused: ${classification.blocked}. Nothing was run.`);
   check2(classification);
   const configDir = await ensureCliSession();
-  const run = await azRun(full, { timeoutMs: (input2.timeout_seconds ?? 120) * 1e3, cwd: cliSandboxDir(), configDir });
+  let run = await azRun(full, { timeoutMs: (input2.timeout_seconds ?? 120) * 1e3, cwd: cliSandboxDir(), configDir });
+  let edgeRetries = 0;
+  while (classification.tier === "read" && run.exitCode !== 0 && !run.timedOut && CLI_EDGE_BLOCK.test(run.stderr) && edgeRetries < 4) {
+    edgeRetries += 1;
+    await new Promise((resolve2) => setTimeout(resolve2, retryDelayMs(edgeRetries, null)));
+    run = await azRun(full, { timeoutMs: (input2.timeout_seconds ?? 120) * 1e3, cwd: cliSandboxDir(), configDir });
+  }
   let output2 = run.stdout;
   const trimmed = run.stdout.trim();
   if (trimmed && /^[[{"]|^(true|false|null|-?\d)/.test(trimmed)) {
@@ -67489,7 +67553,9 @@ async function execute(tool, input2, check2) {
     timed_out: run.timedOut,
     output_truncated: run.truncated,
     output: output2,
-    stderr: stderr ? stderr.slice(-4e3) : null
+    stderr: stderr ? stderr.slice(-4e3) : null,
+    ...edgeRetries ? { edge_retries: edgeRetries } : {},
+    ...run.exitCode !== 0 && CLI_EDGE_BLOCK.test(run.stderr) ? { hint: "Azure's front door returned an HTML block page, which the CLI reports as invalid JSON. It is intermittent; the dedicated tools retry it automatically. For a write, check whether it took effect before running it again." } : {}
   };
   const result = formatResult(body);
   if (run.exitCode !== 0 || run.timedOut)
