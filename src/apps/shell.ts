@@ -140,13 +140,14 @@ function resultData(result) {
  * Returns { redraw, setPredicate } so a view can wire its own filter controls outside the table.
  */
 function table(root, rows, columns, opts = {}) {
-  const state = { sortKey: opts.sortKey ?? columns[0].key, asc: opts.asc ?? true, filter: '', predicate: opts.predicate ?? null };
+  // sortKey: null keeps the rows in the order the loader chose (failures first, privileged first) until a header is clicked.
+  const state = { sortKey: 'sortKey' in opts ? opts.sortKey : columns[0].key, asc: opts.asc ?? true, filter: '', predicate: opts.predicate ?? null };
   const draw = () => {
     const q = state.filter.toLowerCase();
     const shown = rows
       .filter((r) => !state.predicate || state.predicate(r))
       .filter((r) => !q || columns.some((c) => String(r[c.key] ?? '').toLowerCase().includes(q)))
-      .sort((a, b) => { const x = a[state.sortKey], y = b[state.sortKey]; const c = typeof x === 'number' && typeof y === 'number' ? x - y : (x == null) - (y == null) || String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); return state.asc ? c : -c; });
+      .sort((a, b) => { if (state.sortKey == null) return 0; const x = a[state.sortKey], y = b[state.sortKey]; const c = typeof x === 'number' && typeof y === 'number' ? x - y : (x == null) - (y == null) || String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); return state.asc ? c : -c; });
     const label = opts.placeholder ?? 'Filter…';
     const none = rows.length === 0 ? (opts.empty ?? 'Nothing to show.') : 'Nothing matches the filter. Clear it to see all ' + rows.length + '.';
     const sortState = (c) => c.key === state.sortKey ? (state.asc ? 'ascending' : 'descending') : 'none';

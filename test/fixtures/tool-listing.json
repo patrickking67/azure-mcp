@@ -2604,7 +2604,7 @@
   {
     "name": "List_Deployments",
     "title": "List Deployments",
-    "description": "List ARM deployments (Bicep, ARM templates, portal and azd deployments) in a resource group, or at subscription scope when resource_group is omitted, newest first, with state, duration and the error of a failed one. Parameters and outputs are not returned, because templates often pass secrets through them. CLI: `az deployment group list -g <rg> | az deployment sub list`.",
+    "description": "List ARM deployments (Bicep, ARM templates, portal and azd deployments) in a resource group, or at subscription scope when resource_group is omitted, newest first, with state, duration and the error of a failed one. Parameters and outputs are not returned, because templates often pass secrets through them, and a linked template's address is returned without its query (SAS signature). CLI: `az deployment group list -g <rg> | az deployment sub list`.",
     "inputSchema": {
       "type": "object",
       "properties": {

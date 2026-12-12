@@ -34906,15 +34906,15 @@ var IDEMPOTENT = /* @__PURE__ */ new Set(["GET", "HEAD", "PUT", "DELETE", "OPTIO
 function isEdgeBlock(status, text) {
   return status === 403 && EDGE_BLOCK_PATTERN.test(text) && /<html/i.test(text);
 }
-function shouldRetry(method, status, text) {
+function shouldRetry(method, status, text, idempotent = IDEMPOTENT.has(method)) {
   if (status === void 0)
-    return IDEMPOTENT.has(method);
+    return idempotent;
   if (status === 429)
     return true;
   if (isEdgeBlock(status, text))
     return true;
   if (status === 502 || status === 503 || status === 504)
-    return IDEMPOTENT.has(method);
+    return idempotent;
   return false;
 }
 function retryDelayMs(attempt2, retryAfter, random = Math.random) {
@@ -34935,8 +34935,9 @@ function maxAttempts() {
   return Number.isInteger(configured) && configured >= 1 && configured <= 12 ? configured : 7;
 }
 var sleep2 = (ms) => new Promise((resolve2) => setTimeout(resolve2, ms));
-async function httpJson(url2, resource, method, body, extraHeaders) {
+async function httpJson(url2, resource, method, body, extraHeaders, options = {}) {
   const limit = maxAttempts();
+  const idempotent = options.idempotent ?? IDEMPOTENT.has(method);
   let lastError;
   for (let attempt2 = 1; attempt2 <= limit; attempt2++) {
     const token = await getToken(resource);
@@ -34947,18 +34948,19 @@ async function httpJson(url2, resource, method, body, extraHeaders) {
       init.body = JSON.stringify(body);
     }
     let response;
+    let text;
     try {
       response = await fetch(url2, init);
+      text = await response.text();
     } catch (error62) {
       lastError = error62;
-      if (attempt2 < limit && shouldRetry(method, void 0, "")) {
+      if (attempt2 < limit && shouldRetry(method, void 0, "", idempotent)) {
         await sleep2(retryDelayMs(attempt2, null));
         continue;
       }
       throw error62;
     }
-    const text = await response.text();
-    if (!response.ok && attempt2 < limit && shouldRetry(method, response.status, text)) {
+    if (!response.ok && attempt2 < limit && shouldRetry(method, response.status, text, idempotent)) {
       await sleep2(retryDelayMs(attempt2, response.headers.get("retry-after")));
       continue;
     }
@@ -34969,7 +34971,7 @@ async function httpJson(url2, resource, method, body, extraHeaders) {
       } catch {
         parsed = isEdgeBlock(response.status, text) ? {
           error: "EdgeBlocked",
-          message: `Azure's front door blocked this request ${attempt2} time(s) in a row ("The request is blocked."). The request did not reach the service, so nothing changed. This is intermittent and tied to the network path (VPN or WARP egress); retry shortly, or raise AZURE_HTTP_MAX_ATTEMPTS.`,
+          message: `Azure's front door answered with "The request is blocked." (attempt ${attempt2} of ${limit}). That attempt did not reach the service. ` + (attempt2 > 1 && method !== "GET" ? "An earlier attempt may have, so check the current state before repeating this change. " : "") + "The block is intermittent and tied to the network path (VPN or WARP egress); retry shortly, or raise AZURE_HTTP_MAX_ATTEMPTS.",
           ref: (text.match(/Ref A:\s*([A-F0-9]+)/i) ?? [])[1] ?? null
         } : { raw: text };
       }
@@ -35240,17 +35242,24 @@ function segment(value, label) {
   return encodeURIComponent(value);
 }
 var RESOURCE_ID = /^\/subscriptions\/[^/?#]+\/resourcegroups\/[^/?#]+\/providers\/[^?#]+$/i;
-var hasDotSegment = (path) => path.split("/").some((s) => s === "." || s === "..");
+function unsafePath(path) {
+  if (/\\|%2f|%5c|%00/i.test(path))
+    return true;
+  return path.split("/").some((s) => {
+    const dots = s.replace(/%2e/gi, ".");
+    return dots === "." || dots === "..";
+  });
+}
 function armScope(sub, resourceGroup, resourceId) {
-  if (resourceGroup && resourceId)
+  if (resourceGroup !== void 0 && resourceId !== void 0)
     throw new Error("Pass resource_group or resource_id, not both.");
-  if (resourceId) {
-    if (!RESOURCE_ID.test(resourceId) || hasDotSegment(resourceId) || resourceId.includes("\\")) {
+  if (resourceId !== void 0) {
+    if (!RESOURCE_ID.test(resourceId) || unsafePath(resourceId)) {
       throw new Error("resource_id must be a full ARM resource id: /subscriptions/<id>/resourceGroups/<rg>/providers/<namespace>/<type>/<name>.");
     }
     return { scope: resourceId.replace(/\/+$/, ""), kind: "resource" };
   }
-  if (resourceGroup)
+  if (resourceGroup !== void 0)
     return { scope: `/subscriptions/${sub}/resourceGroups/${segment(resourceGroup, "resource_group")}`, kind: "resource_group" };
   return { scope: `/subscriptions/${sub}`, kind: "subscription" };
 }
@@ -35268,7 +35277,7 @@ var PRIVILEGED_ROLES = /* @__PURE__ */ new Map([
 var PRIVILEGED_IDS = new Set(PRIVILEGED_ROLES.values());
 var ASSIGNMENT_ID = /^\/subscriptions\/[^/?#]+(\/[^?#]+)?\/providers\/microsoft\.authorization\/roleassignments\/[0-9a-f-]{36}$/i;
 function assignmentIdOk(id) {
-  return ASSIGNMENT_ID.test(id) && !hasDotSegment(id) && !id.includes("\\");
+  return ASSIGNMENT_ID.test(id) && !unsafePath(id);
 }
 function grantTier(role) {
   const r = role.trim().toLowerCase();
@@ -35376,7 +35385,7 @@ function registerAccessTools(server) {
       if (!assignmentIdOk(assignment_id))
         throw new Error("assignment_id must be a full role assignment id: /subscriptions/<id>[/...]/providers/Microsoft.Authorization/roleAssignments/<guid>.");
       const { status } = await armRequest(assignment_id, { apiVersion: RBAC_API, method: "DELETE" });
-      return formatResult({ ok: true, action: "revoke", assignment_id, http_status: status, note: status === 204 ? "No assignment by that id existed." : "Access revoked." });
+      return formatResult({ ok: true, action: "revoke", assignment_id, http_status: status, note: status === 204 ? "Azure reports no assignment by that id (already removed)." : "Access revoked." });
     }
   });
 }
@@ -35542,13 +35551,14 @@ function resultData(result) {
  * Returns { redraw, setPredicate } so a view can wire its own filter controls outside the table.
  */
 function table(root, rows, columns, opts = {}) {
-  const state = { sortKey: opts.sortKey ?? columns[0].key, asc: opts.asc ?? true, filter: '', predicate: opts.predicate ?? null };
+  // sortKey: null keeps the rows in the order the loader chose (failures first, privileged first) until a header is clicked.
+  const state = { sortKey: 'sortKey' in opts ? opts.sortKey : columns[0].key, asc: opts.asc ?? true, filter: '', predicate: opts.predicate ?? null };
   const draw = () => {
     const q = state.filter.toLowerCase();
     const shown = rows
       .filter((r) => !state.predicate || state.predicate(r))
       .filter((r) => !q || columns.some((c) => String(r[c.key] ?? '').toLowerCase().includes(q)))
-      .sort((a, b) => { const x = a[state.sortKey], y = b[state.sortKey]; const c = typeof x === 'number' && typeof y === 'number' ? x - y : (x == null) - (y == null) || String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); return state.asc ? c : -c; });
+      .sort((a, b) => { if (state.sortKey == null) return 0; const x = a[state.sortKey], y = b[state.sortKey]; const c = typeof x === 'number' && typeof y === 'number' ? x - y : (x == null) - (y == null) || String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); return state.asc ? c : -c; });
     const label = opts.placeholder ?? 'Filter\u2026';
     const none = rows.length === 0 ? (opts.empty ?? 'Nothing to show.') : 'Nothing matches the filter. Clear it to see all ' + rows.length + '.';
     const sortState = (c) => c.key === state.sortKey ? (state.asc ? 'ascending' : 'descending') : 'none';
@@ -35711,6 +35721,17 @@ td.col-actions { background:var(--bg); } th.col-actions { z-index:2; }
 .actions button.arm { background:var(--bad); color:var(--on-bad); border-color:var(--bad); }
 `;
 var ACTION_JS = `
+/**
+ * What a failed change means. Gate and input refusals happen before any request and say "Nothing was
+ * changed."; an ARM 4xx is Azure refusing it. Anything else (5xx, network, edge block) may have reached
+ * Azure after all, so the user is told to check before trying again.
+ */
+function failureHint(message, label) {
+  const m = String(message ?? '');
+  if (/Nothing was changed\\./.test(m) || /Invalid input|must be|not a valid|not both|No role named|is not a file/i.test(m)) return label + ' was refused. Nothing was changed.';
+  if (/ failed: 4[0-9][0-9] /.test(m)) return 'Azure refused ' + label.toLowerCase() + '. Nothing was changed.';
+  return 'The outcome of ' + label.toLowerCase() + ' is unknown: Azure may have made the change. Refresh and check before trying again.';
+}
 function wireActions(root, view, toolFor, argsFor, statusEl) {
   root.querySelectorAll('button[data-action]').forEach((b) => {
     b.onclick = async () => {
@@ -35725,7 +35746,7 @@ function wireActions(root, view, toolFor, argsFor, statusEl) {
         const out = await view.call(toolFor(b.dataset.action), { ...argsFor(row), confirm: true });
         statusEl.innerHTML = '<span class="badge ok">' + esc(b.dataset.label) + ' accepted</span> ' + esc(row.name) + (out && out.note ? ' \xB7 ' + esc(out.note) : '') + ' \xB7 refresh in a minute to see the new state.';
       } catch (e) {
-        statusEl.innerHTML = errorBox(e.message, b.dataset.label + ' was refused. Nothing was changed.');
+        statusEl.innerHTML = errorBox(e.message, failureHint(e.message, b.dataset.label));
       }
       b.disabled = false; b.classList.remove('arm'); b.textContent = b.dataset.label;
     };
@@ -35782,7 +35803,8 @@ boot((root, view) => {
     + '<h2>Assignments</h2><div id="list"></div>'
     + (d.notes?.length ? '<h2>Notes</h2>' + d.notes.map((n) => '<p class="muted">' + esc(n) + '</p>').join('') : '');
   const status = $('#status');
-  const t = table($('#list'), rows, [
+  if (d.assignments_error) { $('#list').innerHTML = errorBox(d.assignments_error, 'Role assignments could not be read, so this is not a list of zero assignments. Check that the identity can read role assignments (Microsoft.Authorization/roleAssignments/read), then Refresh.'); }
+  const t = d.assignments_error ? null : table($('#list'), rows, [
     { key: 'name', label: 'Principal', render: (v, r) => esc(v) + (r.principal_upn ? '<div class="muted mono">' + esc(r.principal_upn) + '</div>' : '') },
     { key: 'principal_type', label: 'Type' },
     { key: 'role', label: 'Role', render: (v, r) => '<span class="badge ' + (r.privileged ? 'warn' : '') + '">' + esc(v) + '</span>' },
@@ -35792,6 +35814,7 @@ boot((root, view) => {
     { key: 'id', label: '', cls: 'col-actions', render: (_v, r) => '<span class="actions">' + actionButton(r, 'revoke', 'Remove') + '</span>' },
   ], {
     placeholder: 'Filter by principal, role or scope\u2026',
+    sortKey: null,
     toolbar: '<label class="toggle"><input type="checkbox" id="only-priv"> Privileged only</label>',
     empty: 'No role assignments are visible to this identity here.',
     onDraw: (el) => {
@@ -35817,7 +35840,7 @@ boot((root, view) => {
       status.innerHTML = '<span class="badge ok">Access granted</span> ' + esc(role) + ' \xB7 refreshing\u2026';
       await refresh(view, 'View_Access', status);
     } catch (err) {
-      status.innerHTML = errorBox(err.message, 'Add access was refused. Nothing was changed.');
+      status.innerHTML = errorBox(err.message, failureHint(err.message, 'Add access'));
     }
     go.disabled = false; disarm();
   };
@@ -35869,6 +35892,7 @@ boot((root, view) => {
         assignments: rows,
         role_names: [...defs.values()].map((d) => textOf(propsOf(d).roleName)).filter(Boolean).sort((a, b) => a.localeCompare(b)),
         resource_groups: (groups?.items ?? []).map((g) => textOf(g.name)).filter(Boolean).sort((a, b) => a.localeCompare(b)),
+        assignments_error: assignments ? null : notes.find((n) => n.startsWith("Role assignments:")) ?? "Role assignments could not be read.",
         truncated: !!assignments?.truncated,
         notes
       };
@@ -36331,7 +36355,7 @@ var LOCKS_API = "2020-05-01";
 var DEPLOYMENTS_API = "2021-04-01";
 var LOCK_NAME = /^[^<>*%&:\\?.+/#]{1,90}$/;
 function lockIdOk(id) {
-  return LOCK_ID.test(id) && !hasDotSegment(id) && !id.includes("\\");
+  return LOCK_ID.test(id) && !unsafePath(id);
 }
 var LOCK_ID = /^\/subscriptions\/[^/?#]+(\/[^?#]+)?\/providers\/microsoft\.authorization\/locks\/[^/?#]+$/i;
 function lockShape(lock) {
@@ -36373,8 +36397,20 @@ function deploymentShape(d, resourceGroup) {
     error_code: inner?.code ?? error62?.code ?? null,
     error_message: inner?.message ?? error62?.message ?? null,
     correlation_id: props.correlationId ?? null,
-    template_link: dig(props, "templateLink", "uri")
+    template_link: safeLink(dig(props, "templateLink", "uri"))
   };
+}
+function safeLink(value) {
+  if (typeof value !== "string" || !value)
+    return null;
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "https:" && u.protocol !== "http:")
+      return null;
+    return `${u.protocol}//${u.host}${u.pathname}`;
+  } catch {
+    return null;
+  }
 }
 async function listDeployments(sub, options) {
   const base = options.resourceGroup ? `/subscriptions/${sub}/resourcegroups/${segment(options.resourceGroup, "resource_group")}` : `/subscriptions/${sub}`;
@@ -36446,13 +36482,13 @@ function registerLockTools(server) {
       if (!lockIdOk(lock_id))
         throw new Error("lock_id must be a full lock id: /subscriptions/<id>[/...]/providers/Microsoft.Authorization/locks/<name>.");
       const { status } = await armRequest(lock_id, { apiVersion: LOCKS_API, method: "DELETE" });
-      return formatResult({ ok: true, action: "unlock", lock_id, http_status: status, note: status === 204 ? "No lock by that id existed." : "Lock removed." });
+      return formatResult({ ok: true, action: "unlock", lock_id, http_status: status, note: "Lock removed." });
     }
   });
   defineTool(server, {
     name: "List_Deployments",
     title: "List Deployments",
-    description: "List ARM deployments (Bicep, ARM templates, portal and azd deployments) in a resource group, or at subscription scope when resource_group is omitted, newest first, with state, duration and the error of a failed one. Parameters and outputs are not returned, because templates often pass secrets through them.",
+    description: "List ARM deployments (Bicep, ARM templates, portal and azd deployments) in a resource group, or at subscription scope when resource_group is omitted, newest first, with state, duration and the error of a failed one. Parameters and outputs are not returned, because templates often pass secrets through them, and a linked template's address is returned without its query (SAS signature).",
     tier: "read",
     cli: "az deployment group list -g <rg> | az deployment sub list",
     ref: { method: "GET", path: "/subscriptions/{sub}[/resourcegroups/{rg}]/providers/Microsoft.Resources/deployments", apiVersion: DEPLOYMENTS_API },
@@ -36526,7 +36562,8 @@ boot((root, view) => {
     + '<div id="locks"></div><h2>Deployments, newest first</h2><div id="deps"></div>'
     + (d.notes?.length ? '<h2>Notes</h2>' + d.notes.map((n) => '<p class="muted">' + esc(n) + '</p>').join('') : '');
   const status = $('#status');
-  table($('#locks'), locks, [
+  if (d.locks_error) $('#locks').innerHTML = errorBox(d.locks_error, 'Locks could not be read, so this is not a list of zero locks. Check that the identity can read locks (Microsoft.Authorization/locks/read), then Refresh.');
+  else table($('#locks'), locks, [
     { key: 'name', label: 'Lock' },
     { key: 'level', label: 'Type', render: (v) => '<span class="badge ' + (v === 'ReadOnly' ? 'warn' : 'ok') + '">' + esc(v) + '</span>' },
     { key: 'scope_kind', label: 'On' },
@@ -36539,7 +36576,8 @@ boot((root, view) => {
     empty: 'No locks here. Anything in this scope can be deleted by anyone with delete rights.',
     onDraw: (el) => wireActions(el, view, () => 'Delete_Resource_Lock', (r) => ({ lock_id: r.id }), status),
   });
-  table($('#deps'), deps, [
+  if (d.deployments_error) $('#deps').innerHTML = errorBox(d.deployments_error, 'Deployments could not be read, so this is not a list of zero deployments.');
+  else table($('#deps'), deps, [
     { key: 'state', label: 'State', render: (v) => badge(v) },
     { key: 'name', label: 'Deployment' },
     { key: 'resource_group', label: 'Resource group', render: (v) => esc(v ?? '(subscription)') },
@@ -36547,7 +36585,7 @@ boot((root, view) => {
     { key: 'duration', label: 'Took', render: (v) => '<span class="mono">' + esc(String(v ?? '').replace(/^PT/, '').toLowerCase() || '\u2014') + '</span>' },
     { key: 'resources', label: 'Resources', numeric: true },
     { key: 'error_message', label: 'Error', render: (v, r) => v ? '<span class="errtext"><span class="mono">' + esc(r.error_code) + '</span> ' + esc(v) + '</span>' : '<span class="muted">\u2014</span>' },
-  ], { placeholder: 'Filter deployments\u2026', sortKey: 'timestamp', asc: false, empty: 'No deployments recorded in this scope.' });
+  ], { placeholder: 'Filter deployments\u2026', sortKey: null, empty: 'No deployments recorded in this scope.' });
   const form = $('#addlock'), add = $('#al-add');
   const disarm = () => { add.classList.remove('arm'); add.textContent = 'Add lock'; };
   form.querySelectorAll('select, input').forEach((el) => { el.oninput = disarm; });
@@ -36566,7 +36604,7 @@ boot((root, view) => {
       status.innerHTML = '<span class="badge ok">Lock added</span> ' + esc(name) + ' \xB7 refreshing\u2026';
       await refresh(view, 'View_Governance', status);
     } catch (err) {
-      status.innerHTML = errorBox(err.message, 'Add lock was refused. Nothing was changed.');
+      status.innerHTML = errorBox(err.message, failureHint(err.message, 'Add lock'));
     }
     add.disabled = false; disarm();
   };
@@ -36590,6 +36628,8 @@ boot((root, view) => {
         return fa - fb || textOf(b.timestamp).localeCompare(textOf(a.timestamp));
       });
       const locks = lockResult?.locks ?? [];
+      const readsTried = scanned.length + (resource_group ? 0 : 1);
+      const readsFailed = perGroup.filter((r) => !r).length + (!resource_group && !subScope ? 1 : 0);
       return {
         subscription_id: sub,
         resource_group: resource_group ?? null,
@@ -36599,6 +36639,8 @@ boot((root, view) => {
         deployment_count: deployments.length,
         failed_deployments: deployments.filter((d) => d.state === "Failed").length,
         deployments,
+        locks_error: lockResult ? null : notes.find((n) => n.startsWith("Locks:")) ?? "Locks could not be read.",
+        deployments_error: readsTried > 0 && readsFailed === readsTried ? "Every deployment read failed; see the notes." : null,
         truncated: !!lockResult?.truncated || groups.length > scanned.length,
         notes
       };
@@ -69086,7 +69128,10 @@ function registerKeyVaultTools(server) {
       const requestBody = { value };
       if (content_type)
         requestBody.contentType = content_type;
-      const result = await httpJson(new URL(`https://${vault_name}.vault.azure.net/secrets/${secret_name}?api-version=${KEY_VAULT_API_VERSION}`), KEY_VAULT_RESOURCE, "PUT", requestBody);
+      const result = await httpJson(new URL(`https://${vault_name}.vault.azure.net/secrets/${secret_name}?api-version=${KEY_VAULT_API_VERSION}`), KEY_VAULT_RESOURCE, "PUT", requestBody, void 0, {
+        // Each PUT adds a secret version: never repeat one whose answer was lost.
+        idempotent: false
+      });
       if (!result.ok)
         throw new Error(`Set secret failed: ${result.status} ${result.statusText}: ${JSON.stringify(result.body)}`);
       return formatResult({ ok: true, vault_name, secret_name, updated: dig(result.body, "attributes", "updated") });

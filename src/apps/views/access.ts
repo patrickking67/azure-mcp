@@ -58,7 +58,8 @@ boot((root, view) => {
     + '<h2>Assignments</h2><div id="list"></div>'
     + (d.notes?.length ? '<h2>Notes</h2>' + d.notes.map((n) => '<p class="muted">' + esc(n) + '</p>').join('') : '');
   const status = $('#status');
-  const t = table($('#list'), rows, [
+  if (d.assignments_error) { $('#list').innerHTML = errorBox(d.assignments_error, 'Role assignments could not be read, so this is not a list of zero assignments. Check that the identity can read role assignments (Microsoft.Authorization/roleAssignments/read), then Refresh.'); }
+  const t = d.assignments_error ? null : table($('#list'), rows, [
     { key: 'name', label: 'Principal', render: (v, r) => esc(v) + (r.principal_upn ? '<div class="muted mono">' + esc(r.principal_upn) + '</div>' : '') },
     { key: 'principal_type', label: 'Type' },
     { key: 'role', label: 'Role', render: (v, r) => '<span class="badge ' + (r.privileged ? 'warn' : '') + '">' + esc(v) + '</span>' },
@@ -68,6 +69,7 @@ boot((root, view) => {
     { key: 'id', label: '', cls: 'col-actions', render: (_v, r) => '<span class="actions">' + actionButton(r, 'revoke', 'Remove') + '</span>' },
   ], {
     placeholder: 'Filter by principal, role or scope…',
+    sortKey: null,
     toolbar: '<label class="toggle"><input type="checkbox" id="only-priv"> Privileged only</label>',
     empty: 'No role assignments are visible to this identity here.',
     onDraw: (el) => {
@@ -93,7 +95,7 @@ boot((root, view) => {
       status.innerHTML = '<span class="badge ok">Access granted</span> ' + esc(role) + ' · refreshing…';
       await refresh(view, 'View_Access', status);
     } catch (err) {
-      status.innerHTML = errorBox(err.message, 'Add access was refused. Nothing was changed.');
+      status.innerHTML = errorBox(err.message, failureHint(err.message, 'Add access'));
     }
     go.disabled = false; disarm();
   };
@@ -144,6 +146,7 @@ boot((root, view) => {
         assignments: rows,
         role_names: [...defs.values()].map((d) => textOf(propsOf(d).roleName)).filter(Boolean).sort((a, b) => a.localeCompare(b)),
         resource_groups: (groups?.items ?? []).map((g) => textOf(g.name)).filter(Boolean).sort((a, b) => a.localeCompare(b)),
+        assignments_error: assignments ? null : (notes.find((n) => n.startsWith("Role assignments:")) ?? "Role assignments could not be read."),
         truncated: !!assignments?.truncated,
         notes,
       };

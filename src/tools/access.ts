@@ -12,7 +12,7 @@ import { z } from "zod";
 import { GRAPH_BASE, GRAPH_RESOURCE, armCollect, armRequest, formatResult, httpJson, isJsonObject, propsOf, resolveSubscription, textOf, type JsonObject } from "../client.js";
 import { requireTier, type Tier } from "../gate.js";
 import { defineTool } from "./define.js";
-import { armScope, hasDotSegment, subscriptionSchema } from "./shared.js";
+import { armScope, subscriptionSchema, unsafePath } from "./shared.js";
 
 const RBAC_API = "2022-04-01";
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,7 +30,7 @@ const PRIVILEGED_IDS = new Set(PRIVILEGED_ROLES.values());
 const ASSIGNMENT_ID = /^\/subscriptions\/[^/?#]+(\/[^?#]+)?\/providers\/microsoft\.authorization\/roleassignments\/[0-9a-f-]{36}$/i;
 
 export function assignmentIdOk(id: string): boolean {
-  return ASSIGNMENT_ID.test(id) && !hasDotSegment(id) && !id.includes("\\");
+  return ASSIGNMENT_ID.test(id) && !unsafePath(id);
 }
 
 /** Tier for a grant, from the role as given: a privileged name or built-in id is destructive. */
@@ -144,7 +144,7 @@ export function registerAccessTools(server: McpServer): void {
     handler: async ({ assignment_id }) => {
       if (!assignmentIdOk(assignment_id)) throw new Error("assignment_id must be a full role assignment id: /subscriptions/<id>[/...]/providers/Microsoft.Authorization/roleAssignments/<guid>.");
       const { status } = await armRequest(assignment_id, { apiVersion: RBAC_API, method: "DELETE" });
-      return formatResult({ ok: true, action: "revoke", assignment_id, http_status: status, note: status === 204 ? "No assignment by that id existed." : "Access revoked." });
+      return formatResult({ ok: true, action: "revoke", assignment_id, http_status: status, note: status === 204 ? "Azure reports no assignment by that id (already removed)." : "Access revoked." });
     },
   });
 }

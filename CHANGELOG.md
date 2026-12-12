@@ -10,12 +10,18 @@ Version 1.1.0 was set in the package but never tagged; its changes ship here.
 
 ### Fixed
 
+- A connection reset while a response body streams is retried like any other network error.
+- The final edge-block message no longer says nothing changed when an earlier attempt of a change may have reached Azure.
+- `View_Governance` and `View_Access` show a failed read as an error, not as zero locks, deployments or assignments; keep failures and privileged grants first until a column is sorted; and say the outcome is unknown (refresh and check) when a change fails after reaching Azure, instead of "Nothing was changed". `Delete_Resource_Lock` no longer reads a 204 as "no lock existed".
 - ARM, Graph, Key Vault and Log Analytics calls retry when Azure's front door answers with its HTML "The request is blocked." page (HTTP 403). That block is intermittent and per request, and the request never reaches the service, so any method is retried. Throttling (429) is retried for any method and honours `Retry-After`; 502/503/504 and network errors are retried only for idempotent methods (GET, PUT, DELETE). Up to 7 attempts with exponential backoff and jitter; set `AZURE_HTTP_MAX_ATTEMPTS` (1 to 12) to change it.
 - A final edge block is reported as `EdgeBlocked` with a plain explanation and the Ref A id, instead of the raw HTML page.
 - `Az_CLI` (read tier) re-runs a command up to 4 times when the CLI reports the edge block as "JSON is invalid". `Az_CLI_Run` writes are not re-run; they get a hint to check whether the change took effect first.
 
 ### Security
 
+- Lock, role assignment and resource ids with percent-encoded dot segments (`%2e%2e`) or encoded slashes are refused: `new URL()` resolves them, which could move a lock request from a resource to the subscription. An empty `resource_group` or `resource_id` is refused instead of meaning the whole subscription.
+- `List_Deployments` and `View_Governance` return a linked template's address without its query, so a storage SAS signature is never returned.
+- `Set_Key_Vault_Secret` is not retried after a network error or 502/503/504: each PUT adds a secret version, so a lost answer must not become a second version.
 - `Az_CLI` and `Az_CLI_Run` now classify the argv that actually runs, including the `--subscription` value added from `subscription_id`. Before, `subscription_id: "@/path"` made the ungated read tool read a local file and echo it in the CLI's warning. `subscription_id` values starting with `@`, `~`, `-` or whitespace are refused.
 - The CLI classifier reads past global options (`--only-show-errors`, `--verbose`, `--help`, `-o`, `--query`) and `--` between command words, so a token or delete cannot hide behind them. Azure CLI 2.92 rejects these forms today; the classifier no longer relies on that.
 - App Service auth settings, backup configuration, mounted storage accounts and `--resolve-keyvault` are credential reads (write tier).

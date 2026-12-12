@@ -1,7 +1,7 @@
 // Lock scope and id checks: what reaches ARM is a lock path under a subscription, nothing else.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lockIdOk } from "../dist/tools/locks.js";
+import { lockIdOk, safeLink } from "../dist/tools/locks.js";
 import { armScope as lockScope } from "../dist/tools/shared.js";
 
 const SUB = "00000000-0000-0000-0000-000000000000";
@@ -44,4 +44,24 @@ test("lockIdOk accepts lock ids at every scope and nothing else", () => {
     `subscriptions/${SUB}/providers/Microsoft.Authorization/locks/keep`,
   ];
   for (const id of bad) assert.equal(lockIdOk(id), false, id);
+});
+
+test("percent-encoded dot segments and slashes cannot move a lock request", () => {
+  const encoded = [`${VM}/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e`, `${VM}/%2E%2e`, `${VM}/.%2e`, `${VM}%2fextra`, `${VM}%5cextra`];
+  for (const id of encoded) assert.throws(() => lockScope(SUB, undefined, id), /full ARM resource id/, id);
+  const lock = `/subscriptions/${SUB}/resourceGroups/rg/providers/x/y/z/%2e%2e/%2e%2e/%2e%2e/providers/Microsoft.Authorization/locks/keep`;
+  assert.equal(lockIdOk(lock), false);
+});
+
+test("an empty resource_group or resource_id is refused, never widened to the subscription", () => {
+  assert.throws(() => lockScope(SUB, ""), /not a valid Azure name/);
+  assert.throws(() => lockScope(SUB, undefined, ""), /full ARM resource id/);
+  assert.throws(() => lockScope(SUB, "", ""), /not both/);
+});
+
+test("safeLink drops the SAS signature, fragment and user info from a template link", () => {
+  assert.equal(safeLink("https://user:pw@contoso.blob.core.windows.net/t/main.json?sv=2024&sig=SECRET#x"), "https://contoso.blob.core.windows.net/t/main.json");
+  assert.equal(safeLink("not a url"), null);
+  assert.equal(safeLink("javascript:alert(1)"), null);
+  assert.equal(safeLink(null), null);
 });

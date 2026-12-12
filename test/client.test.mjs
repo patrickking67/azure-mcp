@@ -33,6 +33,11 @@ test("shouldRetry retries edge blocks and 429 for any method, gateway errors onl
   assert.equal(shouldRetry("GET", 404, ""), false);
   assert.equal(shouldRetry("GET", undefined, ""), true);
   assert.equal(shouldRetry("POST", undefined, ""), false);
+  // A caller can mark a PUT as not idempotent (Key Vault secret versions): lost answers are not repeated.
+  assert.equal(shouldRetry("PUT", undefined, "", false), false);
+  assert.equal(shouldRetry("PUT", 503, "", false), false);
+  assert.equal(shouldRetry("PUT", 429, "", false), true);
+  assert.equal(shouldRetry("PUT", 403, EDGE_HTML, false), true);
 });
 
 test("retryDelayMs honours Retry-After, caps it, and backs off with jitter", () => {

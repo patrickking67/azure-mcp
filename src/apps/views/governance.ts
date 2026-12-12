@@ -76,7 +76,8 @@ boot((root, view) => {
     + '<div id="locks"></div><h2>Deployments, newest first</h2><div id="deps"></div>'
     + (d.notes?.length ? '<h2>Notes</h2>' + d.notes.map((n) => '<p class="muted">' + esc(n) + '</p>').join('') : '');
   const status = $('#status');
-  table($('#locks'), locks, [
+  if (d.locks_error) $('#locks').innerHTML = errorBox(d.locks_error, 'Locks could not be read, so this is not a list of zero locks. Check that the identity can read locks (Microsoft.Authorization/locks/read), then Refresh.');
+  else table($('#locks'), locks, [
     { key: 'name', label: 'Lock' },
     { key: 'level', label: 'Type', render: (v) => '<span class="badge ' + (v === 'ReadOnly' ? 'warn' : 'ok') + '">' + esc(v) + '</span>' },
     { key: 'scope_kind', label: 'On' },
@@ -89,7 +90,8 @@ boot((root, view) => {
     empty: 'No locks here. Anything in this scope can be deleted by anyone with delete rights.',
     onDraw: (el) => wireActions(el, view, () => 'Delete_Resource_Lock', (r) => ({ lock_id: r.id }), status),
   });
-  table($('#deps'), deps, [
+  if (d.deployments_error) $('#deps').innerHTML = errorBox(d.deployments_error, 'Deployments could not be read, so this is not a list of zero deployments.');
+  else table($('#deps'), deps, [
     { key: 'state', label: 'State', render: (v) => badge(v) },
     { key: 'name', label: 'Deployment' },
     { key: 'resource_group', label: 'Resource group', render: (v) => esc(v ?? '(subscription)') },
@@ -97,7 +99,7 @@ boot((root, view) => {
     { key: 'duration', label: 'Took', render: (v) => '<span class="mono">' + esc(String(v ?? '').replace(/^PT/, '').toLowerCase() || '—') + '</span>' },
     { key: 'resources', label: 'Resources', numeric: true },
     { key: 'error_message', label: 'Error', render: (v, r) => v ? '<span class="errtext"><span class="mono">' + esc(r.error_code) + '</span> ' + esc(v) + '</span>' : '<span class="muted">—</span>' },
-  ], { placeholder: 'Filter deployments…', sortKey: 'timestamp', asc: false, empty: 'No deployments recorded in this scope.' });
+  ], { placeholder: 'Filter deployments…', sortKey: null, empty: 'No deployments recorded in this scope.' });
   const form = $('#addlock'), add = $('#al-add');
   const disarm = () => { add.classList.remove('arm'); add.textContent = 'Add lock'; };
   form.querySelectorAll('select, input').forEach((el) => { el.oninput = disarm; });
@@ -116,7 +118,7 @@ boot((root, view) => {
       status.innerHTML = '<span class="badge ok">Lock added</span> ' + esc(name) + ' · refreshing…';
       await refresh(view, 'View_Governance', status);
     } catch (err) {
-      status.innerHTML = errorBox(err.message, 'Add lock was refused. Nothing was changed.');
+      status.innerHTML = errorBox(err.message, failureHint(err.message, 'Add lock'));
     }
     add.disabled = false; disarm();
   };
@@ -144,6 +146,9 @@ boot((root, view) => {
         return fa - fb || textOf(b.timestamp).localeCompare(textOf(a.timestamp));
       });
       const locks = lockResult?.locks ?? [];
+      // A failed read must not look like an empty one: the view says which read failed instead.
+      const readsTried = scanned.length + (resource_group ? 0 : 1);
+      const readsFailed = perGroup.filter((r) => !r).length + (!resource_group && !subScope ? 1 : 0);
       return {
         subscription_id: sub,
         resource_group: resource_group ?? null,
@@ -153,6 +158,8 @@ boot((root, view) => {
         deployment_count: deployments.length,
         failed_deployments: deployments.filter((d) => d.state === "Failed").length,
         deployments,
+        locks_error: lockResult ? null : (notes.find((n) => n.startsWith("Locks:")) ?? "Locks could not be read."),
+        deployments_error: readsTried > 0 && readsFailed === readsTried ? "Every deployment read failed; see the notes." : null,
         truncated: !!lockResult?.truncated || groups.length > scanned.length,
         notes,
       };

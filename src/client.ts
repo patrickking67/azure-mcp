@@ -65,12 +65,16 @@ export function isEdgeBlock(status: number, text: string): boolean {
   return status === 403 && EDGE_BLOCK_PATTERN.test(text) && /<html/i.test(text);
 }
 
-/** Whether a response or network failure should be retried. Never retries a non-idempotent call that may have reached the service. */
-export function shouldRetry(method: string, status: number | undefined, text: string): boolean {
-  if (status === undefined) return IDEMPOTENT.has(method); // network error: the service may have seen it
+/**
+ * Whether a response or network failure should be retried. A failure that may have reached the service
+ * (network error, 502/503/504) is retried only for an idempotent call: by default the HTTP method says,
+ * but a caller whose PUT is not idempotent (a Key Vault secret PUT adds a version each time) passes false.
+ */
+export function shouldRetry(method: string, status: number | undefined, text: string, idempotent = IDEMPOTENT.has(method)): boolean {
+  if (status === undefined) return idempotent; // network error: the service may have seen it
   if (status === 429) return true; // the service refused it; nothing ran
-  if (isEdgeBlock(status, text)) return true; // blocked at the edge; nothing reached the service
-  if (status === 502 || status === 503 || status === 504) return IDEMPOTENT.has(method);
+  if (isEdgeBlock(status, text)) return true; // blocked at the edge; this attempt did not reach the service
+  if (status === 502 || status === 503 || status === 504) return idempotent;
   return false;
 }
 
@@ -94,8 +98,14 @@ function maxAttempts(): number {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function httpJson(url: URL, resource: string, method: string, body?: JsonValue, extraHeaders?: Record<string, string>): Promise<HttpResult> {
+export type HttpOptions = {
+  /** False when repeating the call would change more than once (a Key Vault secret PUT adds a version). Default: by method. */
+  idempotent?: boolean;
+};
+
+export async function httpJson(url: URL, resource: string, method: string, body?: JsonValue, extraHeaders?: Record<string, string>, options: HttpOptions = {}): Promise<HttpResult> {
   const limit = maxAttempts();
+  const idempotent = options.idempotent ?? IDEMPOTENT.has(method);
   let lastError: unknown;
   for (let attempt = 1; attempt <= limit; attempt++) {
     const token = await getToken(resource);
@@ -106,18 +116,20 @@ export async function httpJson(url: URL, resource: string, method: string, body?
       init.body = JSON.stringify(body);
     }
     let response: Response;
+    let text: string;
     try {
       response = await fetch(url, init);
+      // A connection reset while the body streams rejects here, not in fetch(): same handling.
+      text = await response.text();
     } catch (error) {
       lastError = error;
-      if (attempt < limit && shouldRetry(method, undefined, "")) {
+      if (attempt < limit && shouldRetry(method, undefined, "", idempotent)) {
         await sleep(retryDelayMs(attempt, null));
         continue;
       }
       throw error;
     }
-    const text = await response.text();
-    if (!response.ok && attempt < limit && shouldRetry(method, response.status, text)) {
+    if (!response.ok && attempt < limit && shouldRetry(method, response.status, text, idempotent)) {
       await sleep(retryDelayMs(attempt, response.headers.get("retry-after")));
       continue;
     }
@@ -129,7 +141,10 @@ export async function httpJson(url: URL, resource: string, method: string, body?
         parsed = isEdgeBlock(response.status, text)
           ? {
               error: "EdgeBlocked",
-              message: `Azure's front door blocked this request ${attempt} time(s) in a row ("The request is blocked."). The request did not reach the service, so nothing changed. This is intermittent and tied to the network path (VPN or WARP egress); retry shortly, or raise AZURE_HTTP_MAX_ATTEMPTS.`,
+              message:
+                `Azure's front door answered with "The request is blocked." (attempt ${attempt} of ${limit}). That attempt did not reach the service. ` +
+                (attempt > 1 && method !== "GET" ? "An earlier attempt may have, so check the current state before repeating this change. " : "") +
+                "The block is intermittent and tied to the network path (VPN or WARP egress); retry shortly, or raise AZURE_HTTP_MAX_ATTEMPTS.",
               ref: (text.match(/Ref A:\s*([A-F0-9]+)/i) ?? [])[1] ?? null,
             }
           : { raw: text };

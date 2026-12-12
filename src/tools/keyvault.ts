@@ -68,7 +68,10 @@ export function registerKeyVaultTools(server: McpServer): void {
       checkNames(vault_name, secret_name);
       const requestBody: JsonObject = { value };
       if (content_type) requestBody.contentType = content_type;
-      const result = await httpJson(new URL(`https://${vault_name}.vault.azure.net/secrets/${secret_name}?api-version=${KEY_VAULT_API_VERSION}`), KEY_VAULT_RESOURCE, "PUT", requestBody);
+      const result = await httpJson(new URL(`https://${vault_name}.vault.azure.net/secrets/${secret_name}?api-version=${KEY_VAULT_API_VERSION}`), KEY_VAULT_RESOURCE, "PUT", requestBody, undefined, {
+        // Each PUT adds a secret version: never repeat one whose answer was lost.
+        idempotent: false,
+      });
       if (!result.ok) throw new Error(`Set secret failed: ${result.status} ${result.statusText}: ${JSON.stringify(result.body)}`);
       return formatResult({ ok: true, vault_name, secret_name, updated: dig(result.body, "attributes", "updated") });
     },

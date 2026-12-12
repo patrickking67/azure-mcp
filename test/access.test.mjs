@@ -34,5 +34,6 @@ test("assignmentIdOk accepts role assignment ids at every scope and nothing else
     `/subscriptions/${SUB}/resourceGroups/../providers/Microsoft.Authorization/roleAssignments/${g}`,
     `/subscriptions/${SUB}/providers/Microsoft.Authorization/roleAssignments/${g}?x=1`,
     `/providers/Microsoft.Authorization/roleAssignments/${g}`,
+    `/subscriptions/${SUB}/resourceGroups/rg/providers/a/b/c/%2e%2e/%2E%2E/providers/Microsoft.Authorization/roleAssignments/${g}`,
   ]) assert.equal(assignmentIdOk(id), false, id);
 });

@@ -43,6 +43,12 @@ test("tool surface: titles, tiers, confirm on every write, views carry ui meta",
   for (const v of views) assert.match(v._meta.ui.resourceUri, /^ui:\/\/azure\//);
   const html = await c.readResource({ uri: "ui://azure/estate.html" });
   assert.equal(html.contents[0].mimeType, "text/html;profile=mcp-app");
+  // Every view's script must parse: an escape that collapses inside a TS template string breaks it silently.
+  for (const v of views) {
+    const page = (await c.readResource({ uri: v._meta.ui.resourceUri })).contents[0].text;
+    const script = page.slice(page.indexOf('<script type="module">') + 22, page.lastIndexOf("</script>"));
+    assert.doesNotThrow(() => new Function(`return async () => {${script}}`), `${v.name} script parses`);
+  }
   await c.close();
 });
 

@@ -9,7 +9,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { armCollect, armRequest, dig, formatResult, isJsonObject, propsOf, resolveSubscription, textOf, type JsonObject } from "../client.js";
 import { defineTool } from "./define.js";
-import { armScope, hasDotSegment, segment, subscriptionSchema } from "./shared.js";
+import { armScope, segment, subscriptionSchema, unsafePath } from "./shared.js";
 
 const LOCKS_API = "2020-05-01";
 const DEPLOYMENTS_API = "2021-04-01";
@@ -17,7 +17,7 @@ const DEPLOYMENTS_API = "2021-04-01";
 // ARM refuses <>*%&:\?.+/ in lock names; '#' would end the URL path.
 const LOCK_NAME = /^[^<>*%&:\\?.+/#]{1,90}$/;
 export function lockIdOk(id: string): boolean {
-  return LOCK_ID.test(id) && !hasDotSegment(id) && !id.includes("\\");
+  return LOCK_ID.test(id) && !unsafePath(id);
 }
 
 // A lock id is a scope (subscription, group or resource) followed by the lock provider segment.
@@ -65,8 +65,23 @@ function deploymentShape(d: JsonObject, resourceGroup: string | null): JsonObjec
     error_code: inner?.code ?? error?.code ?? null,
     error_message: inner?.message ?? error?.message ?? null,
     correlation_id: props.correlationId ?? null,
-    template_link: dig(props, "templateLink", "uri"),
+    template_link: safeLink(dig(props, "templateLink", "uri")),
   };
+}
+
+/**
+ * A linked template's address without its query, fragment or user info: these links are often storage
+ * SAS URLs, and the signature is a credential this read-tier tool must not return.
+ */
+export function safeLink(value: unknown): string | null {
+  if (typeof value !== "string" || !value) return null;
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    return `${u.protocol}//${u.host}${u.pathname}`;
+  } catch {
+    return null;
+  }
 }
 
 /** Deployments in one resource group, or at subscription scope when resource_group is omitted. Newest first. */
@@ -143,7 +158,8 @@ export function registerLockTools(server: McpServer): void {
     handler: async ({ lock_id }) => {
       if (!lockIdOk(lock_id)) throw new Error("lock_id must be a full lock id: /subscriptions/<id>[/...]/providers/Microsoft.Authorization/locks/<name>.");
       const { status } = await armRequest(lock_id, { apiVersion: LOCKS_API, method: "DELETE" });
-      return formatResult({ ok: true, action: "unlock", lock_id, http_status: status, note: status === 204 ? "No lock by that id existed." : "Lock removed." });
+      // ARM answers 200 or 204 for a removed lock and 404 (thrown above) for one that is not there.
+      return formatResult({ ok: true, action: "unlock", lock_id, http_status: status, note: "Lock removed." });
     },
   });
 
@@ -151,7 +167,7 @@ export function registerLockTools(server: McpServer): void {
     name: "List_Deployments",
     title: "List Deployments",
     description:
-      "List ARM deployments (Bicep, ARM templates, portal and azd deployments) in a resource group, or at subscription scope when resource_group is omitted, newest first, with state, duration and the error of a failed one. Parameters and outputs are not returned, because templates often pass secrets through them.",
+      "List ARM deployments (Bicep, ARM templates, portal and azd deployments) in a resource group, or at subscription scope when resource_group is omitted, newest first, with state, duration and the error of a failed one. Parameters and outputs are not returned, because templates often pass secrets through them, and a linked template's address is returned without its query (SAS signature).",
     tier: "read",
     cli: "az deployment group list -g <rg> | az deployment sub list",
     ref: { method: "GET", path: "/subscriptions/{sub}[/resourcegroups/{rg}]/providers/Microsoft.Resources/deployments", apiVersion: DEPLOYMENTS_API },
