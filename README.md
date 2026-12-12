@@ -36,7 +36,9 @@ npm run mcpb:pack
 
 Open the resulting `azure.mcpb` (Settings > Extensions > Install extension). Every setting is optional; Mode and Allow destructive operations are the two gates described under [Safety model](#safety-model).
 
-The server carries the Azure skill too: it shows up as the `azure` prompt and the `azure://skills/azure/SKILL.md` resource, so Claude Desktop gets the same tool-choice and safe-change routine as the plugins.
+The extension carries the Azure skill too: it shows up as the `azure` prompt and the `azure://skills/azure/SKILL.md` resource, so Claude Desktop gets the same tool-choice and safe-change routine as the plugins. `azure-skill.zip` from `npm run plugin:zips` is the same skill for Claude's Skills upload.
+
+`npm run release:pack` builds all three downloads: `azure.mcpb`, `azure-codex.zip` and `azure-skill.zip`.
 
 ### Remote (Azure Container Apps + Entra ID)
 
@@ -147,6 +149,10 @@ codex plugin marketplace add patrickking67/azure-mcp
 codex plugin add azure@azure-mcp
 ```
 
+The plugin's `plugin.json` carries the Codex and ChatGPT listing under `extensions.com.openai` (display name, starter prompts, the Azure icon as `composerIcon` and `logo`, brand colour) and bundles the Azure skill in `plugin/skills/azure`.
+
+Without git: `npm run plugin:zips` writes `azure-codex.zip`, the plugin folder with `plugin.json` at its root. Unzip it into `~/.codex/plugins/azure`, add an entry for it to `~/.agents/plugins/marketplace.json` (`"source": { "source": "local", "path": "./.codex/plugins/azure" }`), and restart the app.
+
 The plugin starts read-only. To enable writes in Codex, configure the server directly (`~/.codex/config.toml`):
 
 ```toml
@@ -185,6 +191,8 @@ npm run typecheck      # type check only
 npm run lint           # ESLint (typescript-eslint, type-checked)
 npm run manifest:check # manifest.json lists every tool and the skill prompt
 npm run manifest       # rewrite manifest.json tools and prompts from the running server
+npm run plugin:zips    # azure-codex.zip and azure-skill.zip from plugin/
+npm run release:pack   # azure.mcpb plus both zips
 npm run plugin:build   # rebuild plugin/server/azure-mcp.mjs after changing src/
 npm run apps:runtime   # re-inline the ext-apps browser runtime after upgrading it
 npx @modelcontextprotocol/inspector node dist/index.js

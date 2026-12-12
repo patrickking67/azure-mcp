@@ -35538,7 +35538,7 @@ var APP_RUNTIME = 'var TB=Object.defineProperty;var SB=($)=>$;function AB($,v){t
 
 // dist/version.js
 var SERVER_NAME = "Azure";
-var SERVER_VERSION = "1.1.0";
+var SERVER_VERSION = "1.2.0";
 
 // dist/apps/shell.js
 var TOOL_PREFIX = "azure";

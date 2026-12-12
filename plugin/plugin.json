@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "azure",
-  "version": "1.0.0",
-  "description": "Microsoft Azure and Entra ID: 102 tools, the full Azure CLI one-to-one, and six interactive views (estate, VMs, web apps, costs, resources, security). Uses your az login. Read-only until you set AZURE_MODE=write; deletes, stops and restarts also need AZURE_ALLOW_DESTRUCTIVE=true.",
+  "version": "1.2.0",
+  "description": "Microsoft Azure and Entra ID: 110 tools, Microsoft's Azure MCP Server one-to-one, the full Azure CLI one-to-one, nine interactive views and an Azure skill. Uses your az login. Read-only until you set AZURE_MODE=write; deletes, stops, restarts and lock removal also need AZURE_ALLOW_DESTRUCTIVE=true.",
   "author": {
     "name": "Patrick King",
     "url": "https://github.com/patrickking67"
   },
-  "homepage": "https://github.com/patrickking67/azure-mcp",
+  "homepage": "https://patrickking67.github.io/azure-mcp/",
   "repository": "https://github.com/patrickking67/azure-mcp",
   "license": "MIT",
   "keywords": [
@@ -18,13 +18,29 @@
     "cloud",
     "cost",
     "security",
+    "locks",
+    "deployments",
     "mcp",
     "mcp-apps"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Azure"
+        "displayName": "Azure",
+        "shortDescription": "Read and operate Azure and Entra ID, gated by tier",
+        "longDescription": "Azure and Entra ID through your az login or service principals in several tenants: 110 dedicated tools, Microsoft's Azure MCP Server, the full Azure CLI behind a per-command classifier, and nine interactive views (estate, VMs, web apps, costs, resources, security, locks and deployments, tenants, Azure Services). Read-only until the write gate is opened.",
+        "developerName": "Patrick King",
+        "category": "Developer Tools",
+        "capabilities": ["Interactive", "Read", "Write"],
+        "websiteURL": "https://patrickking67.github.io/azure-mcp/",
+        "defaultPrompt": [
+          "Show my Azure estate and what it cost this month.",
+          "Which resource groups have no delete lock?",
+          "Which deployments failed this week, and why?"
+        ],
+        "brandColor": "#0078D4",
+        "composerIcon": "./assets/azure-512.png",
+        "logo": "./assets/azure-512.png"
       }
     }
   }

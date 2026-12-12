@@ -6,3 +6,4 @@
 dist/
 infra/main.bicepparam
 node_modules/
+*.zip

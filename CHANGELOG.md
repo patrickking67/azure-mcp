@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-11
+
+Version 1.1.0 was set in the package but never tagged; its changes ship here.
+
 ### Fixed
 
 - ARM, Graph, Key Vault and Log Analytics calls retry when Azure's front door answers with its HTML "The request is blocked." page (HTTP 403). That block is intermittent and per request, and the request never reaches the service, so any method is retried. Throttling (429) is retried for any method and honours `Retry-After`; 502/503/504 and network errors are retried only for idempotent methods (GET, PUT, DELETE). Up to 7 attempts with exponential backoff and jitter; set `AZURE_HTTP_MAX_ATTEMPTS` (1 to 12) to change it.
@@ -24,7 +28,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - `List_Resource_Locks` (read), `Create_Resource_Lock` (write) and `Delete_Resource_Lock` (destructive): management locks at subscription, resource group and resource scope. Lock ids, names, group names and resource ids are checked before any request, so a value cannot move the request to another path.
 - `List_Deployments` (read): ARM deployments in a resource group or at subscription scope, newest first, with state, duration and the error of a failed one. Parameters and outputs are never returned, because templates pass secrets through them.
 - `View_Governance`: an interactive locks and deployments board. Remove calls `Delete_Resource_Lock`, the Add lock form calls `Create_Resource_Lock`, both after a second click and through the same gates; deployments from up to 60 resource groups, failures first.
-- The Azure skill (`plugin/skills/azure/SKILL.md`) is rewritten around tenant profiles, Microsoft's tools, the views and a safe-change routine. The server serves it as the `azure` prompt and the `azure://skills/azure/SKILL.md` resource, and `manifest.json` lists it under `prompts` (synced and checked by `npm run manifest`).
+- The Azure skill (`plugin/skills/azure/SKILL.md`) is rewritten around tenant profiles, Microsoft's tools, the views and a safe-change routine, and ships in every package: the server serves it as the `azure` prompt and the `azure://skills/azure/SKILL.md` resource, `manifest.json` lists it under `prompts` (synced and checked by `npm run manifest`), and the `.mcpb` bundles it.
+- `npm run plugin:zips` writes `azure-codex.zip` (the plugin folder for Codex and the ChatGPT desktop app) and `azure-skill.zip` (the skill for Claude's Skills upload); `npm run release:pack` builds those and `azure.mcpb`.
+- `plugin/plugin.json` carries the Codex and ChatGPT listing under `extensions.com.openai.interface`: display name, descriptions, starter prompts, brand colour, and the Azure icon as `composerIcon` and `logo`. The `.mcpb` declares the Azure icon at 512 and 256 pixels for light and dark themes.
+
 - GitHub Pages site (`site/`, deployed by `.github/workflows/pages.yml`) with the safety model, install steps and features.
 - Microsoft's Azure MCP Server is pinned at `@azure/mcp` 4.0.0-beta.9: 74 service tools and 575 commands, adding `adme`, `dashboards` (Azure Monitor dashboards with Grafana), `deviceprovisioning`, `netappfiles` and `resiliencyagent`, plus new Advisor, Monitor, IoT Hub, Azure Backup and storage commands. Advisor's list inputs are now arrays (`subscriptions`, `resource-types`).
 - `src/upstream/overlap.ts` maps each dedicated tool to the Microsoft command that does the same job. The `azure://reference/api` resource and the server instructions use it, and a test fails if a catalog sync removes a mapped command.
@@ -35,6 +42,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Microsoft's Azure MCP Server is pinned at `@azure/mcp` 4.0.0-beta.10: 578 commands, adding `amgmcp_log_analytics_list_tables`, `amgmcp_log_analytics_search` and `monitor_healthmodels_inspect` (all read).
 - Dependency updates: `jose` 6.3.1, `eslint` 10.17, `typescript-eslint` 8.75, `@types/node`, and the transitive `cross-spawn` 7.1.2, `minimatch` 11.0.12 and `node-forge` 1.4.4.
+- Plugin and marketplace versions now match the server version.
 - Moved from `@modelcontextprotocol/sdk` 1 to the MCP TypeScript SDK 2 split packages (`@modelcontextprotocol/server` 2.4, `@modelcontextprotocol/node` 2.1) and `@modelcontextprotocol/ext-apps` 2.0. Tool names, descriptions and input schemas are byte-identical to the previous release; the input schemas keep the draft-07 dialect they have always declared. The only change in the tool listing is that entries no longer carry `execution.taskSupport`, which SDK 2 dropped along with experimental tasks.
 - An argument that fails validation is still refused with `isError`, but the SDK words the message differently (`confirm: Invalid input: expected true` instead of `MCP error -32602: ... expected true at confirm`).
 - The server still speaks protocol revisions up to 2025-11-25. Serving the 2026-07-28 revision is a separate change.
@@ -76,6 +84,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - First public commit (untagged): 91 tools across ARM and Microsoft Graph with read and write gates, the `.mcpb` bundle, Windows Azure CLI resolution.
 
-[Unreleased]: https://github.com/patrickking67/azure-mcp/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/patrickking67/azure-mcp/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/patrickking67/azure-mcp/compare/v1.0.0...v1.2.0
 [1.0.0]: https://github.com/patrickking67/azure-mcp/releases/tag/v1.0.0
 [0.3.0]: https://github.com/patrickking67/azure-mcp/commits/13c412d

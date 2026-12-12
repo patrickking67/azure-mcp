@@ -1,6 +1,6 @@
 {
   "name": "azure-mcp",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,9 @@
     "manifest:check": "node scripts/sync-manifest.mjs --check",
     "apps:runtime": "node scripts/generate-app-runtime.mjs",
     "mcpb:validate": "npx --yes @anthropic-ai/mcpb@^2 validate manifest.json",
-    "mcpb:pack": "npm run build && npm run manifest && npm run mcpb:validate && node scripts/pack-mcpb.mjs azure.mcpb assets",
+    "mcpb:pack": "npm run build && npm run manifest && npm run mcpb:validate && node scripts/pack-mcpb.mjs azure.mcpb assets plugin/skills",
+    "plugin:zips": "node scripts/pack-plugin-zips.mjs",
+    "release:pack": "npm run mcpb:pack && npm run plugin:zips",
     "deploy:plan": "bash scripts/deploy-azure.sh --dry-run",
     "plugin:build": "npm run build && node scripts/build-plugin.mjs",
     "plugin:check": "node scripts/build-plugin.mjs --check",
