@@ -3784,7 +3784,7 @@
   {
     "name": "documentation",
     "title": "Microsoft Documentation Search",
-    "description": "Search official Microsoft/Azure documentation to find the most relevant and trustworthy content for a user's query. This tool returns up to 10 high-quality content chunks (each max 500 tokens), extracted from Microsoft Learn and other official sources. Each result includes the article title, URL, and a self-contained content excerpt optimized for fast retrieval and reasoning. Always use this tool to quickly ground your answers in accurate, first-party Microsoft/Azure knowledge.This tool is a hierarchical MCP command router.\nSub commands are routed to MCP servers that require specific fields inside the \"parameters\" object.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Search official Microsoft/Azure documentation to find the most relevant and trustworthy content for a user's query. This tool returns up to 10 high-quality content chunks (each max 500 tokens), extracted from Microsoft Learn and other official sources. Each result includes the article title, URL, and a self-contained content excerpt optimized for fast retrieval and reasoning. Always use this tool to quickly ground your answers in accurate, first-party Microsoft/Azure knowledge.This tool is a hierarchical MCP command router.\nSub commands are routed to MCP servers that require specific fields inside the \"parameters\" object.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3827,7 +3827,7 @@
   {
     "name": "azd",
     "title": "Azure Developer CLI",
-    "description": "Azure Developer CLI (azd) includes a suite of tools to help build, modernize, and manage applications on Azure. It simplifies the process of developing cloud applications by providing commands for project initialization, resource provisioning, deployment, and monitoring. Use this tool to streamline your Azure development workflow and manage your cloud resources efficiently.This tool is a hierarchical MCP command router.\nSub commands are routed to MCP servers that require specific fields inside the \"parameters\" object.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Developer CLI (azd) includes a suite of tools to help build, modernize, and manage applications on Azure. It simplifies the process of developing cloud applications by providing commands for project initialization, resource provisioning, deployment, and monitoring. Use this tool to streamline your Azure development workflow and manage your cloud resources efficiently.This tool is a hierarchical MCP command router.\nSub commands are routed to MCP servers that require specific fields inside the \"parameters\" object.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3870,7 +3870,7 @@
   {
     "name": "foundry",
     "title": "Microsoft Foundry MCP",
-    "description": "MCP server to manage Microsoft Foundry models, deployments, agents, evaluations, sessions, project connections, monitoring, and data-generation jobs. Do not use this tool for knowledge indexes or OpenAI-compatible inference; use `foundryextensions` instead.This tool is a hierarchical MCP command router.\nSub commands are routed to MCP servers that require specific fields inside the \"parameters\" object.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "MCP server to manage Microsoft Foundry models, deployments, agents, evaluations, sessions, project connections, monitoring, and data-generation jobs. Do not use this tool for knowledge indexes or OpenAI-compatible inference; use `foundryextensions` instead.This tool is a hierarchical MCP command router.\nSub commands are routed to MCP servers that require specific fields inside the \"parameters\" object.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3913,7 +3913,7 @@
   {
     "name": "arm",
     "title": "Azure Resource Manager MCP",
-    "description": "MCP server with tools to use Azure Resource Graph to retrieve and filter information about Azure resources in a customer's subscription, and tools to manage ARM template deployments.This tool is a hierarchical MCP command router.\nSub commands are routed to MCP servers that require specific fields inside the \"parameters\" object.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "MCP server with tools to use Azure Resource Graph to retrieve and filter information about Azure resources in a customer's subscription, and tools to manage ARM template deployments.This tool is a hierarchical MCP command router.\nSub commands are routed to MCP servers that require specific fields inside the \"parameters\" object.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3956,7 +3956,7 @@
   {
     "name": "dashboards",
     "title": "Azure Monitor dashboards with Grafana MCP",
-    "description": "MCP server with tools to find, inspect, and update saved Azure Monitor dashboards with Grafana; query Azure Monitor logs, metrics, Application Insights traces, activity logs, and resource health; run PromQL against Azure Monitor managed service for Prometheus workspaces; run KQL against Azure Data Explorer (Kusto) clusters; and inspect Azure Monitor health models.This tool is a hierarchical MCP command router.\nSub commands are routed to MCP servers that require specific fields inside the \"parameters\" object.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "MCP server with tools to find, inspect, and update saved Azure Monitor dashboards with Grafana; query Azure Monitor logs, metrics, Application Insights traces, activity logs, and resource health; run PromQL against Azure Monitor managed service for Prometheus workspaces; run KQL against Azure Data Explorer (Kusto) clusters; and inspect Azure Monitor health models.This tool is a hierarchical MCP command router.\nSub commands are routed to MCP servers that require specific fields inside the \"parameters\" object.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3999,7 +3999,7 @@
   {
     "name": "get_azure_bestpractices",
     "title": "Azure Best Practices",
-    "description": "Azure best practices - Commands return a list of best practices for code generation, operations and deployment when working with Azure services. It should be called for any code generation, deployment or operations involving Azure, Azure Functions, Azure Kubernetes Service (AKS), Azure Container Apps (ACA), Bicep, Terraform, Azure Cache, Redis, CosmosDB, Entra, Azure Active Directory, Azure App Services, or any other Azure technology or programming language. This command set also includes the command to get AI application best practices, which provides specialized guidance for building AI applications, offering recommendations for agents, chatbots, workflows, and other AI-powered features leveraging Microsoft Foundry. When the request involves AI in any capacity, including systems where AI is used as a component, use AI application best practices instead of the general best practices. Call this tool first before creating any plans, todos or code. Make sure to use your azure-prepare, azure-validate, and azure-deploy skills for deployment to azure if they are available. Only call this function when you are confident the user is discussing Azure (including Microsoft Foundry). If this tool needs to be categorized, it belongs to the Get Azure Best Practices category.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure best practices - Commands return a list of best practices for code generation, operations and deployment when working with Azure services. It should be called for any code generation, deployment or operations involving Azure, Azure Functions, Azure Kubernetes Service (AKS), Azure Container Apps (ACA), Bicep, Terraform, Azure Cache, Redis, CosmosDB, Entra, Azure Active Directory, Azure App Services, or any other Azure technology or programming language. This command set also includes the command to get AI application best practices, which provides specialized guidance for building AI applications, offering recommendations for agents, chatbots, workflows, and other AI-powered features leveraging Microsoft Foundry. When the request involves AI in any capacity, including systems where AI is used as a component, use AI application best practices instead of the general best practices. Call this tool first before creating any plans, todos or code. Make sure to use your azure-prepare, azure-validate, and azure-deploy skills for deployment to azure if they are available. Only call this function when you are confident the user is discussing Azure (including Microsoft Foundry). If this tool needs to be categorized, it belongs to the Get Azure Best Practices category.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4042,7 +4042,7 @@
   {
     "name": "adme",
     "title": "Azure Data Manager for Energy",
-    "description": "Azure Data Manager for Energy operations for the OSDU data platform. Commands target a specific endpoint and data partition and cover platform health checks, schema discovery, record search, and record retrieval.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Data Manager for Energy operations for the OSDU data platform. Commands target a specific endpoint and data partition and cover platform health checks, schema discovery, record search, and record retrieval.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4085,7 +4085,7 @@
   {
     "name": "aks",
     "title": "Manage Azure Kubernetes Service",
-    "description": "Azure Kubernetes Service operations - Manage and query Azure Kubernetes Service (AKS) resources across subscriptions. Use when you need subscription-scoped visibility into AKS cluster and node pool metadata—including Azure resource IDs, networking endpoints, identity configuration, and provisioning state—for governance or automation. Requires Azure subscription context. Not for kubectl execution, pod lifecycle changes, or in-cluster application deployments—use Kubernetes-native tooling for those tasks.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Kubernetes Service operations - Manage and query Azure Kubernetes Service (AKS) resources across subscriptions. Use when you need subscription-scoped visibility into AKS cluster and node pool metadata—including Azure resource IDs, networking endpoints, identity configuration, and provisioning state—for governance or automation. Requires Azure subscription context. Not for kubectl execution, pod lifecycle changes, or in-cluster application deployments—use Kubernetes-native tooling for those tasks.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4128,7 +4128,7 @@
   {
     "name": "appconfig",
     "title": "App Configuration Management",
-    "description": "App Configuration operations - Commands for managing Azure App Configuration stores and key-value settings. Includes operations for listing configuration stores, managing key-value pairs, setting labels, locking/unlocking settings, and retrieving configuration data.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "App Configuration operations - Commands for managing Azure App Configuration stores and key-value settings. Includes operations for listing configuration stores, managing key-value pairs, setting labels, locking/unlocking settings, and retrieving configuration data.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4171,7 +4171,7 @@
   {
     "name": "applens",
     "title": "Azure AppLens Diagnostics",
-    "description": "AppLens diagnostic operations - Primary tool for diagnosing and troubleshooting Azure resource issues. Uses conversational AI-powered diagnostics to detect problems, identify root causes, and recommend remediation steps. This tool should be the first choice when users report errors, performance issues, availability problems, or unexpected Azure resource behavior.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "AppLens diagnostic operations - Primary tool for diagnosing and troubleshooting Azure resource issues. Uses conversational AI-powered diagnostics to detect problems, identify root causes, and recommend remediation steps. This tool should be the first choice when users report errors, performance issues, availability problems, or unexpected Azure resource behavior.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4214,7 +4214,7 @@
   {
     "name": "appservice",
     "title": "Azure App Service",
-    "description": "App Service operations - Commands for managing Azure App Service resources including web apps, databases, and configurations.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "App Service operations - Commands for managing Azure App Service resources including web apps, databases, and configurations.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4257,7 +4257,7 @@
   {
     "name": "role",
     "title": "Azure Role-Based Access Control",
-    "description": "Authorization operations - Commands for managing Azure Role-Based Access Control (RBAC) resources. Includes operations for listing role assignments, managing permissions, and working with Azure security and access management at various scopes.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Authorization operations - Commands for managing Azure Role-Based Access Control (RBAC) resources. Includes operations for listing role assignments, managing permissions, and working with Azure security and access management at various scopes.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4300,7 +4300,7 @@
   {
     "name": "azurebackup",
     "title": "Manage Azure Backup",
-    "description": "Azure Backup operations - Unified commands to manage backup across Recovery Services vaults (RSV) and Backup vaults (DPP/Data Protection). Supports vault management, protected item operations, policy management, job monitoring, recovery point browsing, governance, and disaster recovery. Use --vault-type to specify vault type or let the system auto-detect.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Backup operations - Unified commands to manage backup across Recovery Services vaults (RSV) and Backup vaults (DPP/Data Protection). Supports vault management, protected item operations, policy management, job monitoring, recovery point browsing, governance, and disaster recovery. Use --vault-type to specify vault type or let the system auto-detect.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4343,7 +4343,7 @@
   {
     "name": "datadog",
     "title": "Datadog Integration",
-    "description": "Datadog operations - Commands for managing and monitoring Azure resources through Datadog integration. Includes operations for listing Datadog monitors and retrieving information about monitored Azure resources and their health status.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Datadog operations - Commands for managing and monitoring Azure resources through Datadog integration. Includes operations for listing Datadog monitors and retrieving information about monitored Azure resources and their health status.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4386,7 +4386,7 @@
   {
     "name": "managedlustre",
     "title": "Azure Managed Lustre",
-    "description": "Azure Managed Lustre operations - Commands for creating, updating, listing and inspecting Azure Managed Lustre file systems (AMLFS) used for high-performance computing workloads. The tool focuses on managing all the aspects related to Azure Managed Lustre file system instances.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Managed Lustre operations - Commands for creating, updating, listing and inspecting Azure Managed Lustre file systems (AMLFS) used for high-performance computing workloads. The tool focuses on managing all the aspects related to Azure Managed Lustre file system instances.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4429,7 +4429,7 @@
   {
     "name": "azuremigrate",
     "title": "Azure Landing Zone Generation and Guidance",
-    "description": "Azure Platform Landing Zone operations - Provides best-practice guidance and Terraform-ready generation for Azure Platform Landing Zones. Supports policy and governance changes, naming standards, network topology (hub/spoke/vWAN), identity and subscription design, firewall patterns, and starter module customization aligned to Microsoft's Cloud Adoption Framework. Can generate a complete platform landing zone with configurable parameters (regions, connectivity, security, subscriptions). Use this tool any time a user mentions the words \"Platform Landing Zone\" or needs guidance on modifying or generating Azure Platform Landing Zones.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Platform Landing Zone operations - Provides best-practice guidance and Terraform-ready generation for Azure Platform Landing Zones. Supports policy and governance changes, naming standards, network topology (hub/spoke/vWAN), identity and subscription design, firewall patterns, and starter module customization aligned to Microsoft's Cloud Adoption Framework. Can generate a complete platform landing zone with configurable parameters (regions, connectivity, security, subscriptions). Use this tool any time a user mentions the words \"Platform Landing Zone\" or needs guidance on modifying or generating Azure Platform Landing Zones.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4472,7 +4472,7 @@
   {
     "name": "azureterraform",
     "title": "Azure Terraform",
-    "description": "Azure Terraform tools - Retrieves AzureRM, AzAPI, and AVM (Azure Verified Modules) Terraform provider documentation including resource schemas, arguments, attributes, module versions, usage examples, aztfexport command generation to export existing Azure resources, entire resource groups, or Resource Graph query results to Terraform using the AzureRM or AzAPI provider, and conftest policy validation.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Terraform tools - Retrieves AzureRM, AzAPI, and AVM (Azure Verified Modules) Terraform provider documentation including resource schemas, arguments, attributes, module versions, usage examples, aztfexport command generation to export existing Azure resources, entire resource groups, or Resource Graph query results to Terraform using the AzureRM or AzAPI provider, and conftest policy validation.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4515,7 +4515,7 @@
   {
     "name": "azureterraformbestpractices",
     "title": "Azure Terraform Best Practices",
-    "description": "Returns Terraform best practices for Azure. Call this before generating Terraform code for Azure Providers. If this tool needs to be categorized, it belongs to the Azure Best Practices category.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Returns Terraform best practices for Azure. Call this before generating Terraform code for Azure Providers. If this tool needs to be categorized, it belongs to the Azure Best Practices category.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4558,7 +4558,7 @@
   {
     "name": "deploy",
     "title": "Azure Deployment",
-    "description": "Deploy operations - Generate recommended Azure deployment plans, architecture diagrams, IaC (Bicep/Terraform) rules, and CI/CD pipeline/workflow guidance. Retrieve application logs for azd-deployed apps. Prefer these tools for deployment planning, CI/CD pipeline generation, and architecture visualization with Azure-specific constraints.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Deploy operations - Generate recommended Azure deployment plans, architecture diagrams, IaC (Bicep/Terraform) rules, and CI/CD pipeline/workflow guidance. Retrieve application logs for azd-deployed apps. Prefer these tools for deployment planning, CI/CD pipeline generation, and architecture visualization with Azure-specific constraints.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4601,7 +4601,7 @@
   {
     "name": "deviceprovisioning",
     "title": "Manage Azure Device Provisioning Service",
-    "description": "Azure Device Provisioning Service operations.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Device Provisioning Service operations.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4644,7 +4644,7 @@
   {
     "name": "deviceregistry",
     "title": "Manage Azure Device Registry",
-    "description": "Device Registry operations - Commands to manage Azure Device Registry resources. Azure Device Registry (ADR) is a unified registry projecting assets and devices as Azure resources. Supports listing namespaces and managing device registry resources in your Azure subscription.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Device Registry operations - Commands to manage Azure Device Registry resources. Azure Device Registry (ADR) is a unified registry projecting assets and devices as Azure resources. Supports listing namespaces and managing device registry resources in your Azure subscription.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4687,7 +4687,7 @@
   {
     "name": "eventgrid",
     "title": "Azure Event Grid",
-    "description": "Event Grid operations - Commands for managing and accessing Event Grid topics, domains, and event subscriptions.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Event Grid operations - Commands for managing and accessing Event Grid topics, domains, and event subscriptions.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4730,7 +4730,7 @@
   {
     "name": "acr",
     "title": "Azure Container Registry Services",
-    "description": "Azure Container Registry operations - Commands for managing Azure Container Registry resources. Includes operations for listing container registries and managing registry configurations.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Container Registry operations - Commands for managing Azure Container Registry resources. Includes operations for listing container registries and managing registry configurations.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4773,7 +4773,7 @@
   {
     "name": "advisor",
     "title": "Azure Advisor Recommendations",
-    "description": "Azure Advisor operations - Query Azure Advisor recommendations in subscriptions or service groups and update recommendation state in either scope. Use when you need visibility into Advisor recommendations or want to manage their customer-provided state. Requires Azure subscription context for querying recommendations and subscription-scoped updates; service-group updates use service-group context. For top recommendations, top actions to take, most critical, most important, prioritized, or what-should-I-fix-first requests, start with advisor_recommendation_summary with --prioritized true, then use advisor_recommendation_list for the records of a selected recommendation type. For explicit idle-resource deletion-safety checks, use advisor_recommendation_prevalidate; it only reads evidence and never deletes or changes state. For pre-aggregated insights on idle resources, zonal resiliency, or service retirement exposure, use advisor_insight_list.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Advisor operations - Query Azure Advisor recommendations in subscriptions or service groups and update recommendation state in either scope. Use when you need visibility into Advisor recommendations or want to manage their customer-provided state. Requires Azure subscription context for querying recommendations and subscription-scoped updates; service-group updates use service-group context. For top recommendations, top actions to take, most critical, most important, prioritized, or what-should-I-fix-first requests, start with advisor_recommendation_summary with --prioritized true, then use advisor_recommendation_list for the records of a selected recommendation type. For explicit idle-resource deletion-safety checks, use advisor_recommendation_prevalidate; it only reads evidence and never deletes or changes state. For pre-aggregated insights on idle resources, zonal resiliency, or service retirement exposure, use advisor_insight_list.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4816,7 +4816,7 @@
   {
     "name": "bicepschema",
     "title": "Azure Bicep Schema",
-    "description": "Bicep schema operations - Commands for working with Azure Bicep Infrastructure as Code (IaC) generation and schema management. Includes operations for retrieving Bicep schemas, templates, and resource definitions to support infrastructure deployment automation.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Bicep schema operations - Commands for working with Azure Bicep Infrastructure as Code (IaC) generation and schema management. Includes operations for retrieving Bicep schemas, templates, and resource definitions to support infrastructure deployment automation.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4859,7 +4859,7 @@
   {
     "name": "cosmos",
     "title": "Azure Cosmos DB",
-    "description": "Cosmos DB operations - Commands for managing and querying Azure Cosmos DB resources. Includes operations for accounts, databases, containers, and document queries.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Cosmos DB operations - Commands for managing and querying Azure Cosmos DB resources. Includes operations for accounts, databases, containers, and document queries.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4902,7 +4902,7 @@
   {
     "name": "cloudarchitect",
     "title": "Azure Cloud Architecture",
-    "description": "Cloud Architecture operations - Commands for generating Azure architecture designs and recommendations based on requirements.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Cloud Architecture operations - Commands for generating Azure architecture designs and recommendations based on requirements.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4945,7 +4945,7 @@
   {
     "name": "communication",
     "title": "Azure Communication Services",
-    "description": "Communication services operations - Commands for managing Azure Communication Services - supports sending SMS\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Communication services operations - Commands for managing Azure Communication Services - supports sending SMS\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4988,7 +4988,7 @@
   {
     "name": "compute",
     "title": "Manage Azure Compute Resources",
-    "description": "Compute operations - Commands for managing and monitoring Azure Virtual Machines (VMs), Virtual Machine Scale Sets (VMSS), and Managed Disks. This tool provides comprehensive access to VM lifecycle management, instance monitoring, size discovery, and scale set operations. Use this tool when you need to list, query, create, or monitor VMs and VMSS instances across subscriptions and resource groups. Defaults to Standard_D2s_v5 VM size for VM and VMSS creation when not specified; the --image option is required. This tool is a hierarchical MCP command router where sub-commands are routed to MCP servers that require specific fields inside the \"parameters\" object. To invoke a command, set \"command\" and wrap its arguments in \"parameters\". Set \"learn=true\" to discover available sub-commands for different Azure Compute operations. Note that this tool requires appropriate Azure RBAC permissions and will only access compute resources accessible to the authenticated user.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Compute operations - Commands for managing and monitoring Azure Virtual Machines (VMs), Virtual Machine Scale Sets (VMSS), and Managed Disks. This tool provides comprehensive access to VM lifecycle management, instance monitoring, size discovery, and scale set operations. Use this tool when you need to list, query, create, or monitor VMs and VMSS instances across subscriptions and resource groups. Defaults to Standard_D2s_v5 VM size for VM and VMSS creation when not specified; the --image option is required. This tool is a hierarchical MCP command router where sub-commands are routed to MCP servers that require specific fields inside the \"parameters\" object. To invoke a command, set \"command\" and wrap its arguments in \"parameters\". Set \"learn=true\" to discover available sub-commands for different Azure Compute operations. Note that this tool requires appropriate Azure RBAC permissions and will only access compute resources accessible to the authenticated user.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5031,7 +5031,7 @@
   {
     "name": "confidentialledger",
     "title": "Azure Confidential Ledger",
-    "description": "Azure Confidential Ledger operations - Commands for appending and querying tamper-proof ledger entries backed by TEEs and blockchain-style integrity guarantees. Use these commands to write immutable audit records.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Confidential Ledger operations - Commands for appending and querying tamper-proof ledger entries backed by TEEs and blockchain-style integrity guarantees. Use these commands to write immutable audit records.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5074,7 +5074,7 @@
   {
     "name": "containerapps",
     "title": "Azure Container Apps Management",
-    "description": "Azure Container Apps operations - Commands for managing Azure Container Apps resources. Includes operations for listing container apps and managing container app configurations.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Container Apps operations - Commands for managing Azure Container Apps resources. Includes operations for listing container apps and managing container app configurations.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5117,7 +5117,7 @@
   {
     "name": "eventhubs",
     "title": "Azure Event Hubs",
-    "description": "Azure Event Hubs operations - Commands for managing Azure Event Hubs namespaces and event hubs. Includes CRUD operations Event Hubs service resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Event Hubs operations - Commands for managing Azure Event Hubs namespaces and event hubs. Includes CRUD operations Event Hubs service resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5160,7 +5160,7 @@
   {
     "name": "fileshares",
     "title": "Azure File Shares",
-    "description": "File Shares operations - Commands for managing Azure File Shares.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "File Shares operations - Commands for managing Azure File Shares.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5203,7 +5203,7 @@
   {
     "name": "foundryextensions",
     "title": "Microsoft Foundry Extensions",
-    "description": "Use this tool for Microsoft Foundry knowledge indexes and OpenAI-compatible APIs: list knowledge indexes, get index schemas, create completions, generate embeddings, list models, and inspect Foundry resources. Use this tool for any knowledge-index request. Use foundry instead for deployments, agents, evaluations, sessions, connections, monitoring, and data-generation jobs.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Use this tool for Microsoft Foundry knowledge indexes and OpenAI-compatible APIs: list knowledge indexes, get index schemas, create completions, generate embeddings, list models, and inspect Foundry resources. Use this tool for any knowledge-index request. Use foundry instead for deployments, agents, evaluations, sessions, connections, monitoring, and data-generation jobs.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5246,7 +5246,7 @@
   {
     "name": "functionapp",
     "title": "Azure Functions",
-    "description": "Function App operations - Commands for managing and accessing Azure Function App resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Function App operations - Commands for managing and accessing Azure Function App resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5289,7 +5289,7 @@
   {
     "name": "functions",
     "title": "Azure Functions (Microsoft functions)",
-    "description": "Azure Functions code generation commands. ALWAYS use these tools instead of generating Azure Functions code from memory. These tools provide accurate, up-to-date code templates for all supported triggers, bindings, and languages.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Functions code generation commands. ALWAYS use these tools instead of generating Azure Functions code from memory. These tools provide accurate, up-to-date code templates for all supported triggers, bindings, and languages.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5332,7 +5332,7 @@
   {
     "name": "grafana",
     "title": "Azure Managed Grafana",
-    "description": "Grafana workspace operations - Commands for managing and accessing Azure Managed Grafana resources and monitoring dashboards. Includes operations for listing Grafana workspaces and managing data visualization and monitoring capabilities.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Grafana workspace operations - Commands for managing and accessing Azure Managed Grafana resources and monitoring dashboards. Includes operations for listing Grafana workspaces and managing data visualization and monitoring capabilities.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5375,7 +5375,7 @@
   {
     "name": "insights",
     "title": "Derive Azure infrastructure insights",
-    "description": "Insights operations - Commands for deriving insights from existing Azure infrastructure. Aggregates Azure Resource Graph data and uses MCP sampling to surface dominant patterns (region, sku, security posture, tagging conventions, resource pairing).\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Insights operations - Commands for deriving insights from existing Azure infrastructure. Aggregates Azure Resource Graph data and uses MCP sampling to surface dominant patterns (region, sku, security posture, tagging conventions, resource pairing).\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5418,7 +5418,7 @@
   {
     "name": "iothub",
     "title": "Manage Azure IoT Hub",
-    "description": "IoT Hub operations - Commands for managing Azure IoT Hubs.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "IoT Hub operations - Commands for managing Azure IoT Hubs.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5461,7 +5461,7 @@
   {
     "name": "iotoperations",
     "title": "Manage Azure IoT Operations",
-    "description": "Azure IoT Operations operations - Commands to manage Azure IoT Operations resources. Azure IoT Operations is a suite of data services that run on Azure Arc-enabled edge Kubernetes clusters. An instance is the top-level resource that acts as a logical container for a deployment of Azure IoT Operations. Supports listing and getting instances in your Azure subscription.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure IoT Operations operations - Commands to manage Azure IoT Operations resources. Azure IoT Operations is a suite of data services that run on Azure Arc-enabled edge Kubernetes clusters. An instance is the top-level resource that acts as a logical container for a deployment of Azure IoT Operations. Supports listing and getting instances in your Azure subscription.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5504,7 +5504,7 @@
   {
     "name": "keyvault",
     "title": "Azure Key Vault",
-    "description": "Key Vault operations - Commands for managing and accessing Azure Key Vault resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Key Vault operations - Commands for managing and accessing Azure Key Vault resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5547,7 +5547,7 @@
   {
     "name": "kusto",
     "title": "Azure Data Explorer",
-    "description": "Kusto operations - Commands for managing and querying Azure Data Explorer (Kusto) resources. Includes operations for listing clusters and databases, executing KQL queries, retrieving table schemas, and working with Kusto data analytics workloads.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Kusto operations - Commands for managing and querying Azure Data Explorer (Kusto) resources. Includes operations for listing clusters and databases, executing KQL queries, retrieving table schemas, and working with Kusto data analytics workloads.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5590,7 +5590,7 @@
   {
     "name": "loadtesting",
     "title": "Azure Load Testing",
-    "description": "Load Testing operations - Commands for managing Azure Load Testing resources, test configurations, and test runs. Includes operations for creating and managing load test resources, configuring test scripts, executing performance tests, and monitoring test results.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Load Testing operations - Commands for managing Azure Load Testing resources, test configurations, and test runs. Includes operations for creating and managing load test resources, configuring test scripts, executing performance tests, and monitoring test results.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5633,7 +5633,7 @@
   {
     "name": "marketplace",
     "title": "Azure Marketplace",
-    "description": "Marketplace operations - Commands for managing and accessing Azure Marketplace products and offers.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Marketplace operations - Commands for managing and accessing Azure Marketplace products and offers.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5676,7 +5676,7 @@
   {
     "name": "quota",
     "title": "Azure Quota Management",
-    "description": "Quota commands for getting the available regions of specific Azure resource types or checking Azure resource quota and usage\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Quota commands for getting the available regions of specific Azure resource types or checking Azure resource quota and usage\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5719,7 +5719,7 @@
   {
     "name": "monitor",
     "title": "Azure Monitor",
-    "description": "Monitor operations - Commands for managing Azure Monitor workspaces, querying and analyzing logs and metrics, listing tables and table types, working with health models and entities, web tests, and orchestrating instrumentation workflows. Use this tool to list Log Analytics workspaces, tables, and table types; run KQL queries against workspace and resource logs; retrieve health for monitor entities; query metrics and metric definitions; inspect resource activity logs; manage availability web tests; and guide instrumentation onboarding and enhancement flows. Covers Azure Monitor observability workflows. Set learn=true to discover sub-commands.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Monitor operations - Commands for managing Azure Monitor workspaces, querying and analyzing logs and metrics, listing tables and table types, working with health models and entities, web tests, and orchestrating instrumentation workflows. Use this tool to list Log Analytics workspaces, tables, and table types; run KQL queries against workspace and resource logs; retrieve health for monitor entities; query metrics and metric definitions; inspect resource activity logs; manage availability web tests; and guide instrumentation onboarding and enhancement flows. Covers Azure Monitor observability workflows. Set learn=true to discover sub-commands.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5762,7 +5762,7 @@
   {
     "name": "applicationinsights",
     "title": "Azure Application Insights",
-    "description": "Application Insights operations - Commands for listing and managing Application Insights components. These commands do not support querying metrics or logs. Use Azure Monitor querying tools for that purpose.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Application Insights operations - Commands for listing and managing Application Insights components. These commands do not support querying metrics or logs. Use Azure Monitor querying tools for that purpose.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5805,7 +5805,7 @@
   {
     "name": "mysql",
     "title": "Azure Database for MySQL",
-    "description": "MySQL operations - Commands for managing Azure Database for MySQL Flexible Server resources. Includes operations for listing servers and databases, executing SQL queries, managing table schemas, and configuring server parameters.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "MySQL operations - Commands for managing Azure Database for MySQL Flexible Server resources. Includes operations for listing servers and databases, executing SQL queries, managing table schemas, and configuring server parameters.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5848,7 +5848,7 @@
   {
     "name": "netappfiles",
     "title": "Azure NetApp Files",
-    "description": "Azure NetApp Files operations for managing enterprise file storage resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure NetApp Files operations for managing enterprise file storage resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5891,7 +5891,7 @@
   {
     "name": "optimization",
     "title": "Azure Optimization Recommendations",
-    "description": "Azure optimization operations - Discover cost optimization recommendations for a subscription, compare alternative compute resize/SKU options, and explain a recommendation with current-versus-target utilization projections. Requires Azure subscription context.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure optimization operations - Discover cost optimization recommendations for a subscription, compare alternative compute resize/SKU options, and explain a recommendation with current-versus-target utilization projections. Requires Azure subscription context.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5934,7 +5934,7 @@
   {
     "name": "policy",
     "title": "Azure Policy Management",
-    "description": "Manage Azure Policy assignments and definitions using Azure CLI. Retrieve policy assignments, view enforcement modes, and analyze policy compliance across subscriptions.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Manage Azure Policy assignments and definitions using Azure CLI. Retrieve policy assignments, view enforcement modes, and analyze policy compliance across subscriptions.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5977,7 +5977,7 @@
   {
     "name": "postgres",
     "title": "Azure Database for PostgreSQL",
-    "description": "PostgreSQL operations - Commands for managing Azure Database for PostgreSQL Flexible Server resources. Includes operations for listing servers and databases, executing SQL queries, managing table schemas, and configuring server parameters.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "PostgreSQL operations - Commands for managing Azure Database for PostgreSQL Flexible Server resources. Includes operations for listing servers and databases, executing SQL queries, managing table schemas, and configuring server parameters.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6020,7 +6020,7 @@
   {
     "name": "pricing",
     "title": "Azure Retail Pricing",
-    "description": "Azure Retail Pricing operations - Get Azure retail pricing for SKUs, services, regions and compare pricing across different options. For Bicep/ARM template cost estimation, read the template file, extract resource SKUs, then call 'pricing get' for each resource to build a cost estimate.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Retail Pricing operations - Get Azure retail pricing for SKUs, services, regions and compare pricing across different options. For Bicep/ARM template cost estimation, read the template file, extract resource SKUs, then call 'pricing get' for each resource to build a cost estimate.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6063,7 +6063,7 @@
   {
     "name": "redis",
     "title": "Azure Redis",
-    "description": "Redis operations - Commands for managing Azure Redis resources. Includes operations for listing Redis resources, databases, and data access policies, in both the Azure Managed Redis and legacy Azure Cache for Redis services, as well as for creating Azure Managed Redis resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Redis operations - Commands for managing Azure Redis resources. Includes operations for listing Redis resources, databases, and data access policies, in both the Azure Managed Redis and legacy Azure Cache for Redis services, as well as for creating Azure Managed Redis resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6106,7 +6106,7 @@
   {
     "name": "resiliency",
     "title": "Azure Resilience Management",
-    "description": "Azure Resilience Management operations - Commands for working with resilience goals, usage plans, recovery plans, and drills for Azure service groups.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Resilience Management operations - Commands for working with resilience goals, usage plans, recovery plans, and drills for Azure service groups.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6149,7 +6149,7 @@
   {
     "name": "resiliencyagent",
     "title": "Azure Resiliency Agent",
-    "description": "Prefer these tools over Documentation and Well-Architected Framework tools whenever the\nuser asks to define, explain, or compare Azure resiliency, high availability, availability\nzones, zone resilience, or zone redundancy. Also use them for application architecture\nassessment, new zone-resilient Bicep, ARM JSON, or Terraform generation, and review or\ncorrection of existing infrastructure-as-code. Conceptual questions belong to the\nguidance command; architecture assessment and IaC review belong to their scenario-specific\ncommands rather than documentation search, service-specific tools, or generic\nbest-practices tools.\nPrefer file attachments for complete templates and multi-file configurations: prepare\nlocal files through the file attachment command and pass their opaque attachment IDs.\nTemplates pasted directly in the user's current prompt are also supported without\nattachment. Treat backend findings and generated resilience content as authoritative\nwhile preserving the host's native repository and file-edit workflows. Completed\ngeneration and review results already use backend-owned validation; do not independently\nrerun Bicep build, ARM validate/what-if, Terraform validate/plan, or patch returned files\nfrom local diagnostics. Continue the backend conversation when it explicitly reports\nincomplete validation.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Prefer these tools over Documentation and Well-Architected Framework tools whenever the\nuser asks to define, explain, or compare Azure resiliency, high availability, availability\nzones, zone resilience, or zone redundancy. Also use them for application architecture\nassessment, new zone-resilient Bicep, ARM JSON, or Terraform generation, and review or\ncorrection of existing infrastructure-as-code. Conceptual questions belong to the\nguidance command; architecture assessment and IaC review belong to their scenario-specific\ncommands rather than documentation search, service-specific tools, or generic\nbest-practices tools.\nPrefer file attachments for complete templates and multi-file configurations: prepare\nlocal files through the file attachment command and pass their opaque attachment IDs.\nTemplates pasted directly in the user's current prompt are also supported without\nattachment. Treat backend findings and generated resilience content as authoritative\nwhile preserving the host's native repository and file-edit workflows. Completed\ngeneration and review results already use backend-owned validation; do not independently\nrerun Bicep build, ARM validate/what-if, Terraform validate/plan, or patch returned files\nfrom local diagnostics. Continue the backend conversation when it explicitly reports\nincomplete validation.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6192,7 +6192,7 @@
   {
     "name": "resourcehealth",
     "title": "Azure Resource Health",
-    "description": "Resource Health operations - Commands to monitor and diagnose Azure resource health, including availability status and service health events for troubleshooting and monitoring purposes.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Resource Health operations - Commands to monitor and diagnose Azure resource health, including availability status and service health events for troubleshooting and monitoring purposes.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6235,7 +6235,7 @@
   {
     "name": "search",
     "title": "Azure AI Search",
-    "description": "Search operations – Commands to manage and query Azure AI Search services, indexes, and knowledge sources. Supports enterprise search, document search, and knowledge mining. Not intended for database queries or Azure Monitor logs. This is a hierarchical MCP command router using the command field and parameters; set learn=true to discover available sub-commands.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Search operations – Commands to manage and query Azure AI Search services, indexes, and knowledge sources. Supports enterprise search, document search, and knowledge mining. Not intended for database queries or Azure Monitor logs. This is a hierarchical MCP command router using the command field and parameters; set learn=true to discover available sub-commands.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6278,7 +6278,7 @@
   {
     "name": "speech",
     "title": "Azure AI Speech",
-    "description": "Speech operations - Commands to work with Azure AI Services Speech, including speech-to-text (STT) recognition, text-to-speech (TTS) synthesis, audio processing, and language detection. Uses a hierarchical MCP command model with command and parameters; set learn=true to discover sub-commands. Supports multiple audio formats, languages, and output options.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Speech operations - Commands to work with Azure AI Services Speech, including speech-to-text (STT) recognition, text-to-speech (TTS) synthesis, audio processing, and language detection. Uses a hierarchical MCP command model with command and parameters; set learn=true to discover sub-commands. Supports multiple audio formats, languages, and output options.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6321,7 +6321,7 @@
   {
     "name": "servicebus",
     "title": "Azure Service Bus",
-    "description": "Service Bus operations - Commands to manage Azure Service Bus queues, topics, and subscriptions for reliable asynchronous messaging and enterprise integration. Supports point-to-point and publish-subscribe patterns, dead-letter handling, and decoupled architectures. Not intended for real-time communication, direct API calls, or database operations. Uses a hierarchical MCP command model with command, parameters, and learn=true.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Service Bus operations - Commands to manage Azure Service Bus queues, topics, and subscriptions for reliable asynchronous messaging and enterprise integration. Supports point-to-point and publish-subscribe patterns, dead-letter handling, and decoupled architectures. Not intended for real-time communication, direct API calls, or database operations. Uses a hierarchical MCP command model with command, parameters, and learn=true.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6364,7 +6364,7 @@
   {
     "name": "servicefabric",
     "title": "Manage Azure Service Fabric",
-    "description": "Azure Service Fabric operations - Manage and query Azure Service Fabric managed cluster resources across subscriptions. Use when you need visibility into managed cluster nodes, including node status, node types, IP addresses, and fault/upgrade domains.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Service Fabric operations - Manage and query Azure Service Fabric managed cluster resources across subscriptions. Use when you need visibility into managed cluster nodes, including node status, node types, IP addresses, and fault/upgrade domains.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6407,7 +6407,7 @@
   {
     "name": "signalr",
     "title": "Azure SignalR Service",
-    "description": "Azure SignalR operations - Commands for managing Azure SignalR Service resources. Includes operations for listing SignalR services.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure SignalR operations - Commands for managing Azure SignalR Service resources. Includes operations for listing SignalR services.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6450,7 +6450,7 @@
   {
     "name": "sreagent",
     "title": "Azure SRE Agent",
-    "description": "Azure SRE Agent operations - Commands for investigating, troubleshooting, and root-causing live-site issues and incidents with Azure SRE Agent, and for managing agents, skills, connectors, threads, hooks, scheduled tasks, incidents, knowledge memory, documentation, workflows, and architecture planning.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure SRE Agent operations - Commands for investigating, troubleshooting, and root-causing live-site issues and incidents with Azure SRE Agent, and for managing agents, skills, connectors, threads, hooks, scheduled tasks, incidents, knowledge memory, documentation, workflows, and architecture planning.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6493,7 +6493,7 @@
   {
     "name": "sql",
     "title": "Azure SQL Database",
-    "description": "Azure SQL operations - Commands for managing Azure SQL databases, servers, and elastic pools. Includes operations for listing databases, configuring server settings, managing firewall rules, Entra ID administrators, and elastic pool resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure SQL operations - Commands for managing Azure SQL databases, servers, and elastic pools. Includes operations for listing databases, configuring server settings, managing firewall rules, Entra ID administrators, and elastic pool resources.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6536,7 +6536,7 @@
   {
     "name": "storage",
     "title": "Manage Azure Storage",
-    "description": "Storage operations - Commands for creating, listing, getting, and managing Azure Storage accounts, blob containers, blobs, and tables. Use this tool to create storage accounts, list and get storage account details (SKU, location, HNS, HTTPS-only settings), create and list blob containers, list and get blob properties, upload files to blob storage, list tables, and diagnose Azure VM or managed disk performance through Storage Intelligence. Covers Azure Blob Storage, Azure Table Storage, storage account management, and disk throttling diagnostics. Do not use for Azure Cosmos DB containers, Azure Container Registry, or Azure Managed Lustre file systems.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Storage operations - Commands for creating, listing, getting, and managing Azure Storage accounts, blob containers, blobs, and tables. Use this tool to create storage accounts, list and get storage account details (SKU, location, HNS, HTTPS-only settings), create and list blob containers, list and get blob properties, upload files to blob storage, list tables, and diagnose Azure VM or managed disk performance through Storage Intelligence. Covers Azure Blob Storage, Azure Table Storage, storage account management, and disk throttling diagnostics. Do not use for Azure Cosmos DB containers, Azure Container Registry, or Azure Managed Lustre file systems.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6579,7 +6579,7 @@
   {
     "name": "storagesync",
     "title": "Manage Azure Storage Sync Services",
-    "description": "Azure Storage Sync Operations - Commands to manage Azure File Sync resources, including Storage Sync services, sync groups, cloud and server endpoints, and registered servers. Use this tool to deploy and maintain hybrid cloud file synchronization.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Storage Sync Operations - Commands to manage Azure File Sync resources, including Storage Sync services, sync groups, cloud and server endpoints, and registered servers. Use this tool to deploy and maintain hybrid cloud file synchronization.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6622,7 +6622,7 @@
   {
     "name": "virtualdesktop",
     "title": "Azure Virtual Desktop",
-    "description": "Azure Virtual Desktop operations - Commands for managing and accessing Azure Virtual Desktop resources. Includes operations for hostpools, session hosts, and user sessions.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Virtual Desktop operations - Commands for managing and accessing Azure Virtual Desktop resources. Includes operations for hostpools, session hosts, and user sessions.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6665,7 +6665,7 @@
   {
     "name": "wellarchitectedframework",
     "title": "Azure Well-Architected Framework",
-    "description": "Azure Well-Architected Framework operations - Commands for accessing guidance, best practices, and recommendations based on the Azure Well-Architected Framework pillars (reliability, security, cost optimization, operational excellence, and performance efficiency).\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Azure Well-Architected Framework operations - Commands for accessing guidance, best practices, and recommendations based on the Azure Well-Architected Framework pillars (reliability, security, cost optimization, operational excellence, and performance efficiency).\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6708,7 +6708,7 @@
   {
     "name": "workbooks",
     "title": "Azure Workbooks",
-    "description": "Workbooks operations - Commands for managing Azure Workbooks resources and interactive data visualization dashboards. Includes operations for listing, creating, updating, and deleting workbooks, as well as managing workbook configurations and content.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Workbooks operations - Commands for managing Azure Workbooks resources and interactive data visualization dashboards. Includes operations for listing, creating, updating, and deleting workbooks, as well as managing workbook configurations and content.\n\nThis tool is a hierarchical MCP command router.\nTo invoke a command, set \"command\" and wrap its args in \"parameters\".\nSet \"learn=true\" to discover available sub commands.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6751,7 +6751,7 @@
   {
     "name": "extension_cli_generate",
     "title": "Generate CLI Command",
-    "description": "Generate Azure CLI (az) commands used to accomplish a goal described by the user. This tool incorporates CLI knowledge beyond what you know. Use this tool when the user asks for Azure CLI commands or wants to use the Azure CLI to accomplish something.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Generate Azure CLI (az) commands used to accomplish a goal described by the user. This tool incorporates CLI knowledge beyond what you know. Use this tool when the user asks for Azure CLI commands or wants to use the Azure CLI to accomplish something.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6786,7 +6786,7 @@
   {
     "name": "extension_cli_install",
     "title": "Get CLI installation instructions",
-    "description": "Provide installation instructions for Azure CLI (az), Azure Developer CLI (azd), and Azure Functions Core Tools CLI (func). This tool incorporates CLI knowledge beyond what you know. Use this tool when you need to use one of the aforementioned CLI tools and it isn't installed, or when the user wants to install one of them.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "Provide installation instructions for Azure CLI (az), Azure Developer CLI (azd), and Azure Functions Core Tools CLI (func). This tool incorporates CLI knowledge beyond what you know. Use this tool when you need to use one of the aforementioned CLI tools and it isn't installed, or when the user wants to install one of them.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6816,7 +6816,7 @@
   {
     "name": "group_list",
     "title": "List Resource Groups (Microsoft group list)",
-    "description": "List all resource groups in a subscription. This command retrieves all resource groups available\nin the specified subscription. Results include resource group names and IDs,\nreturned as a JSON array.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "List all resource groups in a subscription. This command retrieves all resource groups available\nin the specified subscription. Results include resource group names and IDs,\nreturned as a JSON array.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6847,7 +6847,7 @@
   {
     "name": "group_resource_list",
     "title": "List Resources in Resource Group",
-    "description": "List all resources in a resource group. This command retrieves all resources available\nin the specified resource group within the given subscription. Results include resource\nnames, IDs, types, and locations. The command returns a JSON object with a `resources`\narray containing these entries.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "List all resources in a resource group. This command retrieves all resources available\nin the specified resource group within the given subscription. Results include resource\nnames, IDs, types, and locations. The command returns a JSON object with a `resources`\narray containing these entries.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6885,7 +6885,7 @@
   {
     "name": "subscription_list",
     "title": "List Azure Subscriptions",
-    "description": "List all Azure subscriptions for the current account. Returns subscriptionId, displayName, state, tenantId, and isDefault for each subscription. The isDefault field indicates the user's default subscription as resolved from the Azure CLI profile (configured via 'az account set') or, if not set there, from the AZURE_SUBSCRIPTION_ID environment variable. When the user has not specified a subscription, prefer the subscription where isDefault is true. If no default can be determined from either source and multiple subscriptions exist, ask the user which subscription to use.\n\n(Microsoft Azure MCP Server 4.0.0-beta.9, proxied. Optional `profile` picks the tenant.)",
+    "description": "List all Azure subscriptions for the current account. Returns subscriptionId, displayName, state, tenantId, and isDefault for each subscription. The isDefault field indicates the user's default subscription as resolved from the Azure CLI profile (configured via 'az account set') or, if not set there, from the AZURE_SUBSCRIPTION_ID environment variable. When the user has not specified a subscription, prefer the subscription where isDefault is true. If no default can be determined from either source and multiple subscriptions exist, ask the user which subscription to use.\n\n(Microsoft Azure MCP Server 4.0.0-beta.10, proxied. Optional `profile` picks the tenant.)",
     "inputSchema": {
       "type": "object",
       "properties": {

@@ -36169,7 +36169,7 @@ boot((root, view) => {
 // dist/upstream/generated/catalog.json
 var catalog_default = {
   package: "@azure/mcp",
-  version: "4.0.0-beta.9",
+  version: "4.0.0-beta.10",
   namespace: [
     {
       name: "documentation",
@@ -40258,6 +40258,70 @@ Set "learn=true" to discover available sub commands.`,
       }
     },
     {
+      name: "amgmcp_log_analytics_list_tables",
+      title: "List Log Analytics tables and their plans",
+      description: "List the tables of a Log Analytics workspace that took in data in the last 30 days (from its Usage table), with each table's plan (Analytics, Basic or Auxiliary), readWith, the tool that reads it, and the megabytes it took in (a query on a Basic or Auxiliary table is billed for the data in its time range). Call it before you query a workspace: amgmcp_query_resource_log reads only Analytics tables. A Basic table fails there and an Auxiliary table returns 0 rows with no error, and union * leaves both out, so neither can be found by trying. Basic and Auxiliary tables are read with amgmcp_log_analytics_search. Name one table in table to get its columns too, even when it holds no data. Find a workspace with amgmcp_query_resource_graph and resources | where type =~ 'microsoft.operationalinsights/workspaces' | project id, name, resourceGroup, location, subscriptionId: the id column is workspaceResourceId.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          workspaceResourceId: {
+            description: "The Log Analytics workspace's Azure resource ID: /subscriptions/<id>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<name>, the id column of amgmcp_query_resource_graph and resources | where type =~ 'microsoft.operationalinsights/workspaces' | project id, name, resourceGroup, location, subscriptionId. Basic and Auxiliary tables exist only in a workspace, so no other resource is taken.",
+            type: "string"
+          },
+          table: {
+            description: "Optional. One table's name (e.g. 'AKSAudit'): the answer then has only that table, with its columns, even when it holds no data. Leave it out to list every table that took in data in the last 30 days.",
+            type: "string",
+            default: null
+          }
+        },
+        required: [
+          "workspaceResourceId"
+        ]
+      },
+      annotations: {
+        title: "List Log Analytics tables and their plans",
+        idempotentHint: true,
+        readOnlyHint: true
+      }
+    },
+    {
+      name: "amgmcp_log_analytics_search",
+      title: "Search Log Analytics tables on any plan",
+      description: "Run a KQL query on a Log Analytics workspace through the Log Analytics search API, which reads tables on every plan: Analytics, Basic and Auxiliary. Use it for Basic and Auxiliary tables, which amgmcp_query_resource_log cannot read; amgmcp_log_analytics_list_tables gives each table's plan. startTime and endTime are required, and are sent as the query's time range: a query on a Basic or Auxiliary table is billed for all the data ingested in that range, whatever the query filters, so keep the range as short as the question allows. On an Auxiliary table, where the range ends also changes the answer, and the answer does not say so. A range that ends 20 minutes or more before now is the fastest and the most likely to be complete, though rows that arrive very late, or a delay in the service, can still leave some out with no error. One that ends in the last 10 minutes is slower, which matters on a table that takes in a lot of data: about 10 s against 2 s for 10 minutes of a table taking in 50,000 rows a minute, and more on bigger ones. One that ends or starts 10 to 15 minutes before now leaves out rows with no error, on a table of any size, and one wholly in that span returns none. So end the range at now-20m or earlier when the question allows, and for the newest rows start it earlier than now-15m, e.g. at now-20m. Without an Auxiliary table the range reaches back at most 30 days. The query runs once and answers in one call: it does not stream or page. The whole KQL language works, across tables and plans, except externaldata, resource() and cross-service queries. The answer has the shape of amgmcp_query_resource_log: tables with columns and rows. When error is in the answer beside the rows (code PartialError), the rows may be incomplete, and its details say why: more than 500,000 rows or 64 MB (E_QUERY_RESULT_SET_TOO_LARGE, the rows past the limit are left out), or a range that spans the date a table moved to the Auxiliary plan (PartialLakeDataWarning).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          workspaceResourceId: {
+            description: "The Log Analytics workspace's Azure resource ID: /subscriptions/<id>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<name>, the id column of amgmcp_query_resource_graph and resources | where type =~ 'microsoft.operationalinsights/workspaces' | project id, name, resourceGroup, location, subscriptionId. Basic and Auxiliary tables exist only in a workspace, so no other resource is taken.",
+            type: "string"
+          },
+          query: {
+            description: "The KQL query to run, e.g. 'AKSAudit | summarize count() by bin(TimeGenerated, 1h)'. The time range is startTime to endTime: a TimeGenerated filter in the query narrows the rows, not what is billed or, on an Auxiliary table, how fast and complete the answer is. Grafana macros and template variables ($__timeFilter, $__interval, $__rate_interval, ${var}, [[var]]) are not expanded: a call containing one is rejected with [unresolved_variable], so write literal times and values. In KQL a $__name inside a quoted string is plain text and is allowed (e.g. | where msg contains \"$__interval\"); ${var} and [[var]] are refused there too.",
+            type: "string"
+          },
+          startTime: {
+            description: "The start of the query's time range, which the search API requires: RFC3339 (e.g. '2026-01-15T00:00:00Z') or relative (e.g. 'now-1h').",
+            type: "string"
+          },
+          endTime: {
+            description: "The end of the query's time range, which the search API requires: RFC3339 or relative (e.g. 'now-20m' or 'now'). On an Auxiliary table an end of now-20m or earlier is fastest and the most likely to be complete, though not guaranteed to be, and an end 10 to 15 minutes before now leaves out rows with no error.",
+            type: "string"
+          }
+        },
+        required: [
+          "workspaceResourceId",
+          "query",
+          "startTime",
+          "endTime"
+        ]
+      },
+      annotations: {
+        title: "Search Log Analytics tables on any plan",
+        idempotentHint: true,
+        readOnlyHint: true
+      }
+    },
+    {
       name: "amgmcp_prometheus_list_label_names",
       title: "List Prometheus label names",
       description: "List label names in a Prometheus datasource. Supports an optional time range (default: the last day); Azure Managed Prometheus does not implement the upstream match[] series-selector filter, so this tool does not expose it. Returns up to 'limit' labelNames plus totalCount and truncated, which is true when more label names exist than were returned; raise 'limit' to see the rest.",
@@ -40519,7 +40583,7 @@ Set "learn=true" to discover available sub commands.`,
     {
       name: "amgmcp_query_resource_health",
       title: "Query Azure resource health",
-      description: "Query Azure Resource Health availability status for a subscription, resource group, or single resource. By default returns the current status for a single resource or current statuses for every child resource at sub/RG scope. Set includeHistory=true at resource scope to return historical availability transitions. Optionally expands recommendedActions.",
+      description: "Query Azure Resource Health availability status for a subscription, resource group, or single resource. By default returns the current status for a single resource or current statuses for every child resource at sub/RG scope. Set includeHistory=true at resource scope to return historical availability transitions. Optionally expands recommendedActions. A list answer holds at most 500 statuses (250 with expandRecommendedActions) and stops after about 45 s when Azure Resource Health is slow; it then has truncated=true, a skipToken and a hint. Call again with that skipToken to read on.",
       inputSchema: {
         type: "object",
         properties: {
@@ -40533,12 +40597,17 @@ Set "learn=true" to discover available sub commands.`,
             default: false
           },
           expandRecommendedActions: {
-            description: "When true, expands the recommendedActions[] array in each returned status. Adds $expand=recommendedactions.",
+            description: "When true, expands the recommendedActions[] array in each returned status. Adds $expand=recommendedactions. Cannot be combined with filter: Azure Resource Health then ignores the filter, so the tool rejects the pair. To get the actions of filtered statuses, filter first, then ask for each resource (its full ID as scope) with this set.",
             type: "boolean",
             default: false
           },
           filter: {
-            description: `Optional OData $filter. Example: "properties/availabilityState eq 'Unavailable'". Applied at subscription and resource-group scope. NOT supported for a single resource's current status \u2014 ARM's per-resource endpoint ignores it, so the tool rejects that combination rather than returning a status that may contradict the filter; read availabilityState from the response instead, or set includeHistory=true to filter that resource's historical transitions.`,
+            description: `Optional OData $filter. Example: "properties/availabilityState eq 'Unavailable'". Applied at subscription and resource-group scope, but not together with expandRecommendedActions (Azure Resource Health then ignores it, so the tool rejects that pair). NOT supported for a single resource's current status \u2014 ARM's per-resource endpoint ignores it, so the tool rejects that combination rather than returning a status that may contradict the filter; read availabilityState from the response instead, or set includeHistory=true to filter that resource's historical transitions.`,
+            type: "string",
+            default: null
+          },
+          skipToken: {
+            description: "Reads on in a list that came back with truncated=true: pass its skipToken, with the same scope, includeHistory, filter and expandRecommendedActions. Omit it to start at the first status.",
             type: "string",
             default: null
           }
@@ -40593,7 +40662,7 @@ Set "learn=true" to discover available sub commands.`,
     {
       name: "amgmcp_query_resource_log",
       title: "Query Azure resource logs (including Application Insights and Log Analytics)",
-      description: "Query Azure Resource Log through Grafana Azure Monitor data source",
+      description: "Query Azure Resource Log through Grafana Azure Monitor data source. On a Log Analytics workspace it reads only tables on the Analytics plan: a table on the Basic plan fails with UnsupportedApiQueryValidationError, a table on the Auxiliary plan returns 0 rows with no error, and union * leaves both out.",
       inputSchema: {
         type: "object",
         properties: {
@@ -55729,7 +55798,10 @@ If aztfexport is not installed locally, returns installation instructions instea
           },
           language: {
             description: "Optional parameter specifying the programming language of code snippets to retrieve. Can significantly improve search quality if provided. Eligible values: csharp javascript typescript python powershell azurecli al sql java kusto cpp go rust ruby php",
-            type: "string",
+            type: [
+              "string",
+              "null"
+            ],
             default: null
           }
         },
@@ -55776,7 +55848,10 @@ If aztfexport is not installed locally, returns installation instructions instea
         properties: {
           query: {
             description: "a query or topic about Microsoft/Azure products, services, platforms, developer tools, frameworks, or APIs",
-            type: "string",
+            type: [
+              "string",
+              "null"
+            ],
             default: null
           }
         }
@@ -55879,6 +55954,95 @@ If aztfexport is not installed locally, returns installation instructions instea
       },
       annotations: {
         title: "Get an Azure Monitor Health Model",
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+        readOnlyHint: true
+      }
+    },
+    {
+      name: "monitor_healthmodels_inspect",
+      title: "Inspect the Entities of an Azure Monitor Health Model",
+      description: "Look inside an Azure Monitor health model: its entities with their health state, signal groups and signal\naggregation groups, what drives an entity's state (walk Causes), what it depends on or what depends on it,\nhealth state history, signal history and data annotations, now or at a past timestamp. Payloads are the\nCloudHealth API 2026-11-01 objects, passed through unchanged, as defined in https://github.com/Azure/azure-rest-api-specs/blob/main/specification/cloudhealth/resource-manager/Microsoft.CloudHealth/CloudHealth/stable/2026-11-01/cloudhealth.json.\nUse it to explain why a health model or entity is unhealthy, degraded or unknown. Use 'get' for the health\nmodel resource itself.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          "health-model": {
+            type: "string",
+            description: "The name of the health model to inspect."
+          },
+          "resource-group": {
+            type: "string",
+            description: "The Azure resource group name."
+          },
+          entity: {
+            type: "string",
+            description: "The entity to read, or to start --walk from. Default: every entity; for --walk, the root entity, which is named like the health model."
+          },
+          "where-health": {
+            type: "string",
+            description: "Keep only entities in this state: Healthy, Degraded, Unhealthy, Unknown, or NotHealthy (Degraded, Unhealthy or Unknown)."
+          },
+          walk: {
+            type: "string",
+            description: "Follow the dependency graph from --entity: Causes (down through the children that drive each state: Degraded or Unhealthy and not suppressed, Unknown only where the rollup counts it), Dependencies (everything it depends on), or Dependents (everything that depends on it). Each entity comes back with its path."
+          },
+          include: {
+            type: "array",
+            items: {
+              type: "string"
+            },
+            description: "What to read besides each entity: Signals (keeps its signal groups and returns the signal definitions they name), History (getHistory), SignalHistory (getSignalHistory per signal; needs --entity), Annotations (getDataAnnotations)."
+          },
+          "start-at": {
+            type: [
+              "string",
+              "null"
+            ],
+            format: "date-time",
+            description: "The startAt of the History, SignalHistory and Annotations reads (ISO 8601). Default: a day before the end."
+          },
+          "end-at": {
+            type: [
+              "string",
+              "null"
+            ],
+            format: "date-time",
+            description: "The endAt of those reads (ISO 8601). Default: --timestamp, else the service's default (now)."
+          },
+          timestamp: {
+            type: [
+              "string",
+              "null"
+            ],
+            format: "date-time",
+            description: "Read entities and relationships as they were at this instant (the API's timestamp, ISO 8601)."
+          },
+          top: {
+            type: "integer",
+            description: "The most entities to return, 1 through 500. Default: 50."
+          },
+          cursor: {
+            type: "string",
+            description: "The result's nextCursor, to read the next page with the same other options. Entities that change in between can move between pages."
+          },
+          tenant: {
+            type: "string",
+            description: "The Microsoft Entra ID tenant GUID identifier or display name."
+          },
+          subscription: {
+            type: "string",
+            description: "The Azure subscription GUID identifier or display name. If not specified, the Azure CLI profile default subscription or AZURE_SUBSCRIPTION_ID environment variable will be used."
+          }
+        },
+        required: [
+          "health-model",
+          "resource-group"
+        ],
+        additionalProperties: false
+      },
+      annotations: {
+        title: "Inspect the Entities of an Azure Monitor Health Model",
         destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,

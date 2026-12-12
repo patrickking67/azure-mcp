@@ -29,6 +29,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 
+- Microsoft's Azure MCP Server is pinned at `@azure/mcp` 4.0.0-beta.10: 578 commands, adding `amgmcp_log_analytics_list_tables`, `amgmcp_log_analytics_search` and `monitor_healthmodels_inspect` (all read).
+- Dependency updates: `jose` 6.3.1, `eslint` 10.17, `typescript-eslint` 8.75, `@types/node`, and the transitive `cross-spawn` 7.1.2, `minimatch` 11.0.12 and `node-forge` 1.4.4.
 - Moved from `@modelcontextprotocol/sdk` 1 to the MCP TypeScript SDK 2 split packages (`@modelcontextprotocol/server` 2.4, `@modelcontextprotocol/node` 2.1) and `@modelcontextprotocol/ext-apps` 2.0. Tool names, descriptions and input schemas are byte-identical to the previous release; the input schemas keep the draft-07 dialect they have always declared. The only change in the tool listing is that entries no longer carry `execution.taskSupport`, which SDK 2 dropped along with experimental tasks.
 - An argument that fails validation is still refused with `isError`, but the SDK words the message differently (`confirm: Invalid input: expected true` instead of `MCP error -32602: ... expected true at confirm`).
 - The server still speaks protocol revisions up to 2025-11-25. Serving the 2026-07-28 revision is a separate change.
