@@ -7,7 +7,7 @@
     {
       "name": "azure",
       "source": "./plugin",
-      "description": "Azure and Entra ID: 110 tools, Microsoft's Azure MCP Server, the Azure CLI one-to-one, nine interactive views and an Azure skill. Read-only until the write gate is opened."
+      "description": "Azure and Entra ID: 115 tools, Microsoft's Azure MCP Server, the Azure CLI one-to-one, ten interactive views and 29 Azure skills (Microsoft's Azure skills plus this project's own). Read-only until the write gate is opened."
     }
   ]
 }

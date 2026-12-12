@@ -36,7 +36,7 @@ npm run mcpb:pack
 
 Open the resulting `azure.mcpb` (Settings > Extensions > Install extension). Every setting is optional; Mode and Allow destructive operations are the two gates described under [Safety model](#safety-model).
 
-The extension carries the Azure skill too: it shows up as the `azure` prompt and the `azure://skills/azure/SKILL.md` resource, so Claude Desktop gets the same tool-choice and safe-change routine as the plugins. `azure-skill.zip` from `npm run plugin:zips` is the same skill for Claude's Skills upload.
+The extension carries 29 Azure skills too (see [Skills](#skills)), so Claude Desktop gets the same workflows as the plugins. `azure-skill.zip` from `npm run plugin:zips` is the same skill for Claude's Skills upload.
 
 `npm run release:pack` builds all three downloads: `azure.mcpb`, `azure-codex.zip` and `azure-skill.zip`.
 
@@ -86,16 +86,18 @@ The design assumes the model will sometimes be wrong or be talked into something
 
 Found a way around any of this? See [SECURITY.md](SECURITY.md).
 
-## Tools (110)
+## Tools (115)
 
 Every dedicated tool carries its Azure CLI equivalent in its description and in the `azure://reference/api` resource.
 
 | Kind | Tools |
 | --- | --- |
-| Read (81) | `List_*` (including `List_Resource_Locks` and `List_Deployments`), `Get_*` (except `Get_Key_Vault_Secret`), `Query_*`, `Resource_Graph_Query`, `Resource_Health`, `ARM_GET`, `Graph_GET`, `Az_CLI`, `Az_CLI_Help`, `Status_Server`, `Status_Gate`, `Test_Connection` |
-| Interactive (9, read) | `View_Tenants`, `View_Estate`, `View_Virtual_Machines`, `View_Web_Apps`, `View_Costs`, `View_Resources`, `View_Security`, `View_Governance`, `View_Azure_Services` |
-| Write (8) | `Start_VM`, `Start_Web_App`, `Start_AKS_Cluster`, `Tag_Resource`, `Create_Resource_Group`, `Create_Resource_Lock`, `Set_Key_Vault_Secret`, `Get_Key_Vault_Secret` (credential read) |
-| Destructive (12) | `Stop_VM`, `Restart_VM`, `Resize_VM`, `Stop_Web_App`, `Restart_Web_App`, `Stop_AKS_Cluster`, `Delete_Resource_Group`, `Delete_Resource`, `Delete_Resource_Lock`, `ARM_Request`, `Graph_Request`, `Az_CLI_Run` |
+| Read (83) | `List_*` (including `List_Resource_Locks`, `List_Deployments` and `List_Azure_Skills`), `Get_Azure_Skill`, `Get_*` (except `Get_Key_Vault_Secret`), `Query_*`, `Resource_Graph_Query`, `Resource_Health`, `ARM_GET`, `Graph_GET`, `Az_CLI`, `Az_CLI_Help`, `Status_Server`, `Status_Gate`, `Test_Connection` |
+| Interactive (10, read) | `View_Tenants`, `View_Estate`, `View_Virtual_Machines`, `View_Web_Apps`, `View_Costs`, `View_Resources`, `View_Security`, `View_Governance`, `View_Access`, `View_Azure_Services` |
+| Write (9) | `Start_VM`, `Start_Web_App`, `Start_AKS_Cluster`, `Tag_Resource`, `Create_Resource_Group`, `Create_Resource_Lock`, `Create_Role_Assignment` (destructive for privileged roles), `Set_Key_Vault_Secret`, `Get_Key_Vault_Secret` (credential read) |
+| Destructive (13) | `Stop_VM`, `Restart_VM`, `Resize_VM`, `Stop_Web_App`, `Restart_Web_App`, `Stop_AKS_Cluster`, `Delete_Resource_Group`, `Delete_Resource`, `Delete_Resource_Lock`, `Delete_Role_Assignment`, `ARM_Request`, `Graph_Request`, `Az_CLI_Run` |
+
+Granting Owner, Contributor, User Access Administrator, Role Based Access Control Administrator, Reservations Administrator, or a custom role with `*`, `*/write` or `Microsoft.Authorization` writes is gated as destructive: such a grant lets the principal take over the scope. The name is checked before any request, and a role given by id is checked again once its definition is read.
 
 `ARM_Request`, `Graph_Request` and `Az_CLI_Run` are annotated destructive because they can be; each call is gated at the tier of what it actually does (a `PATCH` is a write, a `DELETE` is destructive).
 
@@ -117,6 +119,18 @@ Rendered inline by hosts that support MCP Apps; other hosts get the same data as
 - **Resource Explorer**: every resource, filterable, with the full ARM document on click.
 - **Security**: secure score and weakest controls, active Defender alerts, Advisor security, Policy non-compliance.
 - **Locks and Deployments** (`View_Governance`): every management lock with a Remove button (destructive gate), a form that adds a CanNotDelete or ReadOnly lock to the subscription or a resource group (write gate), and the newest deployments in each resource group with failures and their errors first. Deployment parameters and outputs are never read, because templates pass secrets through them.
+- **Access** (`View_Access`): every role assignment at and below the subscription with the principal's name from Microsoft Graph, privileged grants first, a Remove button (destructive gate) and an Add access form (write gate; destructive for privileged roles). Names need Graph directory read; without it the ids show.
+
+## Skills
+
+29 agent skills ship with the server, the plugins and the `.mcpb`, in `plugin/skills/`:
+
+- **`azure`**, this project's own: which identity and tool to use, the views, the gates, and the routine for a safe change. It routes multi-step work to the skills below.
+- **Microsoft's Azure skills** ([microsoft/azure-skills](https://github.com/microsoft/azure-skills) 1.1.71, MIT, vendored unmodified): `azure-prepare`, `azure-validate`, `azure-deploy`, `azure-diagnostics`, `azure-cost`, `azure-compliance`, `azure-reliability`, `azure-rbac`, `azure-quotas`, `azure-kubernetes`, `microsoft-foundry` and 17 more. They call Microsoft's Azure MCP tools, which this server proxies under the same names, so they run against it as-is and inherit its gates.
+
+Claude Code and Codex load them as plugin skills. Every other MCP host gets them three ways: `List_Azure_Skills` and `Get_Azure_Skill` (names and descriptions first, a skill's body when it applies, a reference file only when the body points at it), one prompt per skill, and an `azure://skills/<name>/SKILL.md` resource per skill.
+
+`npm run skills:vendor -- <path to an azure-skills checkout>` refreshes Microsoft's skills; `plugin/vendor/azure-skills.json` records the version and a hash per file, and `npm run skills:check` (part of `npm run check`) fails if a vendored file was edited or a skill breaks the Agent Skills naming and description rules.
 
 ## Settings
 
@@ -189,7 +203,8 @@ npm run check          # everything CI runs: type check, lint, tests, manifest c
 npm test               # build + plugin bundle check + CLI policy + stdio smoke (fake az) + remote transport
 npm run typecheck      # type check only
 npm run lint           # ESLint (typescript-eslint, type-checked)
-npm run manifest:check # manifest.json lists every tool and the skill prompt
+npm run manifest:check # manifest.json lists every tool and the own skill prompt
+npm run skills:check   # every skill is valid and the vendored skills are unmodified
 npm run manifest       # rewrite manifest.json tools and prompts from the running server
 npm run plugin:zips    # azure-codex.zip and azure-skill.zip from plugin/
 npm run release:pack   # azure.mcpb plus both zips
@@ -202,4 +217,4 @@ Tests never call Azure: the stdio smoke test drives the server with a fake `az` 
 
 ## License
 
-[MIT](LICENSE). Azure, Entra ID and the Azure logo are trademarks of Microsoft; this project is not affiliated with or endorsed by Microsoft.
+[MIT](LICENSE). Microsoft's Azure skills in `plugin/skills/` are MIT-licensed by Microsoft Corporation ([plugin/vendor/azure-skills.LICENSE](plugin/vendor/azure-skills.LICENSE)). Azure, Entra ID and the Azure logo are trademarks of Microsoft; this project is not affiliated with or endorsed by Microsoft.
