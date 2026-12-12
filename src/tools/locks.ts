@@ -9,36 +9,19 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { armCollect, armRequest, dig, formatResult, isJsonObject, propsOf, resolveSubscription, textOf, type JsonObject } from "../client.js";
 import { defineTool } from "./define.js";
-import { segment, subscriptionSchema } from "./shared.js";
+import { armScope, hasDotSegment, segment, subscriptionSchema } from "./shared.js";
 
 const LOCKS_API = "2020-05-01";
 const DEPLOYMENTS_API = "2021-04-01";
 
 // ARM refuses <>*%&:\?.+/ in lock names; '#' would end the URL path.
 const LOCK_NAME = /^[^<>*%&:\\?.+/#]{1,90}$/;
-// A lock id is a scope (subscription, group or resource) followed by the lock provider segment.
-const LOCK_ID = /^\/subscriptions\/[^/?#]+(\/[^?#]+)?\/providers\/microsoft\.authorization\/locks\/[^/?#]+$/i;
-// A full ARM resource id under a subscription, without query, fragment or dot segments.
-const RESOURCE_ID = /^\/subscriptions\/[^/?#]+\/resourcegroups\/[^/?#]+\/providers\/[^?#]+$/i;
-
-const hasDotSegment = (path: string) => path.split("/").some((s) => s === "." || s === "..");
-
 export function lockIdOk(id: string): boolean {
   return LOCK_ID.test(id) && !hasDotSegment(id) && !id.includes("\\");
 }
 
-export function lockScope(sub: string, resourceGroup?: string, resourceId?: string): { scope: string; kind: "subscription" | "resource_group" | "resource" } {
-  if (resourceGroup && resourceId) throw new Error("Pass resource_group or resource_id, not both.");
-  if (resourceId) {
-    if (!RESOURCE_ID.test(resourceId) || hasDotSegment(resourceId) || resourceId.includes("\\")) {
-      throw new Error("resource_id must be a full ARM resource id: /subscriptions/<id>/resourceGroups/<rg>/providers/<namespace>/<type>/<name>.");
-    }
-    return { scope: resourceId.replace(/\/+$/, ""), kind: "resource" };
-  }
-  if (resourceGroup) return { scope: `/subscriptions/${sub}/resourceGroups/${segment(resourceGroup, "resource_group")}`, kind: "resource_group" };
-  return { scope: `/subscriptions/${sub}`, kind: "subscription" };
-}
-
+// A lock id is a scope (subscription, group or resource) followed by the lock provider segment.
+const LOCK_ID = /^\/subscriptions\/[^/?#]+(\/[^?#]+)?\/providers\/microsoft\.authorization\/locks\/[^/?#]+$/i;
 /** Where a lock sits, from its id: subscription, resource group or resource. */
 function lockShape(lock: JsonObject): JsonObject {
   const id = typeof lock.id === "string" ? lock.id : "";
@@ -138,7 +121,7 @@ export function registerLockTools(server: McpServer): void {
     handler: async ({ subscription_id, name, level, resource_group, resource_id, notes }) => {
       if (!LOCK_NAME.test(name) || name.trim() !== name) throw new Error("name must be 1 to 90 characters without <>*%&:\\?.+/# or leading/trailing spaces.");
       const sub = await resolveSubscription(subscription_id);
-      const { scope, kind } = lockScope(sub, resource_group, resource_id);
+      const { scope, kind } = armScope(sub, resource_group, resource_id);
       const props: JsonObject = { level };
       if (notes) props.notes = notes;
       const { status, body } = await armRequest(`${scope}/providers/Microsoft.Authorization/locks/${encodeURIComponent(name)}`, { apiVersion: LOCKS_API, method: "PUT", body: { properties: props } });

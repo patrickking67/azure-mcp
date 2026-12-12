@@ -2643,6 +2643,119 @@
     }
   },
   {
+    "name": "Create_Role_Assignment",
+    "title": "Create Role Assignment",
+    "description": "Grant an Azure RBAC role to a user, group or service principal (by Entra object id) on a subscription, a resource group or one resource. Roles that can grant access or change everything (Owner, Contributor, User Access Administrator, Role Based Access Control Administrator, Reservations Administrator, or a custom role with Microsoft.Authorization writes or '*') need the destructive gate too. CLI: `az role assignment create --assignee-object-id <id> --role <role> --scope <scope>`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "principal_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          "description": "Entra object id of the user, group or service principal (not the app id)."
+        },
+        "principal_type": {
+          "description": "Principal type. Set it for a principal created in the last few minutes, so ARM does not wait on replication.",
+          "type": "string",
+          "enum": [
+            "User",
+            "Group",
+            "ServicePrincipal",
+            "ForeignGroup"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Role name (e.g. Reader, Storage Blob Data Reader) or role definition id."
+        },
+        "resource_group": {
+          "description": "Grant on this resource group.",
+          "type": "string"
+        },
+        "resource_id": {
+          "description": "Grant on this one resource, by full ARM resource id. Omit both for the whole subscription.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Why the access is granted; stored on the assignment.",
+          "type": "string",
+          "maxLength": 512
+        },
+        "confirm": {
+          "type": "boolean",
+          "const": true,
+          "description": "Must be exactly true. Acknowledges that this call changes live Azure resources. There is no dry run: if this is set, the change is made."
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "principal_id",
+        "role",
+        "confirm"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create Role Assignment",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "anthropic/requiresUserInteraction": true
+    }
+  },
+  {
+    "name": "Delete_Role_Assignment",
+    "title": "Delete Role Assignment",
+    "description": "Revoke an Azure RBAC role assignment by its full id (from List_Role_Assignments or View_Access). The principal loses that access at that scope; inherited and other assignments stay. CLI: `az role assignment delete --ids <assignment id>`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "assignment_id": {
+          "type": "string",
+          "description": "Full role assignment id: <scope>/providers/Microsoft.Authorization/roleAssignments/<guid>."
+        },
+        "confirm": {
+          "type": "boolean",
+          "const": true,
+          "description": "Must be exactly true. Acknowledges that this call changes live Azure resources. There is no dry run: if this is set, the change is made."
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "assignment_id",
+        "confirm"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Delete Role Assignment",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "anthropic/requiresUserInteraction": true
+    }
+  },
+  {
     "name": "List_SQL_Databases",
     "title": "List SQL Databases",
     "description": "List databases on an Azure SQL server. CLI: `az sql db list -g <rg> -s <server>`.",
@@ -4000,6 +4113,51 @@
       "openai/widgetAccessible": true,
       "openai/toolInvocation/invoking": "Reading locks and deployments…",
       "openai/toolInvocation/invoked": "Locks and deployments ready"
+    }
+  },
+  {
+    "name": "View_Access",
+    "title": "Access",
+    "description": "Interactive access board for one subscription: every Azure RBAC role assignment at and below it with the principal's name, the role, where it applies and whether the role is privileged (Owner, Contributor, User Access Administrator and the like). Read-only to open. Remove calls Delete_Role_Assignment (destructive gate) and the Add access form calls Create_Role_Assignment (write gate; destructive for privileged roles), both with confirm: true after a second click. The same data is returned as JSON for hosts without MCP Apps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "resource_group": {
+          "description": "Only assignments that apply to this resource group (its own, its resources', and inherited ones).",
+          "type": "string"
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Access",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://azure/access.html",
+        "visibility": [
+          "model",
+          "app"
+        ]
+      },
+      "ui/resourceUri": "ui://azure/access.html",
+      "openai/outputTemplate": "ui://azure/access.html",
+      "openai/widgetAccessible": true,
+      "openai/toolInvocation/invoking": "Reading role assignments…",
+      "openai/toolInvocation/invoked": "Access ready"
     }
   },
   {

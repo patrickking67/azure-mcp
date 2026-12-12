@@ -35173,6 +35173,9 @@ import { existsSync as existsSync5, readFileSync as readFileSync2 } from "node:f
 import { dirname as dirname4, join as join4 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
+// dist/tools/access.js
+import { randomUUID } from "node:crypto";
+
 // dist/schema.js
 function toolInputSchema(shape) {
   const schema = external_exports.object(shape);
@@ -35236,265 +35239,146 @@ function segment(value, label) {
     throw new Error(`${label} '${value}' is not a valid Azure name.`);
   return encodeURIComponent(value);
 }
-
-// dist/tools/governance.js
-var ISO_TIME = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/;
-function registerGovernanceTools(server) {
-  defineTool(server, {
-    name: "Resource_Health",
-    title: "Resource Health",
-    description: "Report availability status for resources in a subscription.",
-    tier: "read",
-    cli: "az rest --uri /subscriptions/{sub}/providers/Microsoft.ResourceHealth/availabilityStatuses?api-version=2020-05-01",
-    ref: { method: "GET", path: "/subscriptions/{sub}/providers/Microsoft.ResourceHealth/availabilityStatuses", apiVersion: "2020-05-01" },
-    inputSchema: { ...subscriptionSchema },
-    handler: async ({ subscription_id }) => {
-      const sub = await resolveSubscription(subscription_id);
-      const { items, truncated } = await armCollect(`/subscriptions/${sub}/providers/Microsoft.ResourceHealth/availabilityStatuses`, { apiVersion: "2020-05-01" });
-      const statuses = items.map((s) => {
-        const props = propsOf(s);
-        return { target: s.id ?? null, availability_state: props.availabilityState ?? null, summary: props.summary ?? null, occurred: props.occuredTime ?? null };
-      });
-      const rollup = {};
-      for (const s of statuses) {
-        const state = typeof s.availability_state === "string" ? s.availability_state : "Unknown";
-        rollup[state] = (rollup[state] ?? 0) + 1;
-      }
-      return formatResult({ subscription_id: sub, count: statuses.length, truncated, rollup, statuses });
+var RESOURCE_ID = /^\/subscriptions\/[^/?#]+\/resourcegroups\/[^/?#]+\/providers\/[^?#]+$/i;
+var hasDotSegment = (path) => path.split("/").some((s) => s === "." || s === "..");
+function armScope(sub, resourceGroup, resourceId) {
+  if (resourceGroup && resourceId)
+    throw new Error("Pass resource_group or resource_id, not both.");
+  if (resourceId) {
+    if (!RESOURCE_ID.test(resourceId) || hasDotSegment(resourceId) || resourceId.includes("\\")) {
+      throw new Error("resource_id must be a full ARM resource id: /subscriptions/<id>/resourceGroups/<rg>/providers/<namespace>/<type>/<name>.");
     }
-  });
-  defineTool(server, {
-    name: "List_Advisor_Recommendations",
-    title: "List Advisor Recommendations",
-    description: "List Azure Advisor recommendations for a subscription, optionally filtered by category.",
-    tier: "read",
-    cli: "az advisor recommendation list [--category <c>]",
-    ref: { method: "GET", path: "/subscriptions/{sub}/providers/Microsoft.Advisor/recommendations", apiVersion: "2023-01-01" },
-    inputSchema: {
-      ...subscriptionSchema,
-      category: external_exports.enum(["Cost", "HighAvailability", "Performance", "Security", "OperationalExcellence"]).optional().describe("Optional Advisor category filter.")
-    },
-    handler: async ({ subscription_id, category }) => {
-      const sub = await resolveSubscription(subscription_id);
-      const query = {};
-      if (category)
-        query.$filter = `Category eq '${category}'`;
-      const { items, truncated } = await armCollect(`/subscriptions/${sub}/providers/Microsoft.Advisor/recommendations`, { apiVersion: "2023-01-01", query });
-      const recommendations = items.map((r) => {
-        const props = propsOf(r);
-        return {
-          id: r.id ?? null,
-          category: props.category ?? null,
-          impact: props.impact ?? null,
-          problem: dig(props, "shortDescription", "problem"),
-          solution: dig(props, "shortDescription", "solution"),
-          impacted_resource: props.impactedValue ?? null,
-          impacted_type: props.impactedField ?? null
-        };
-      });
-      return formatResult({ subscription_id: sub, count: recommendations.length, truncated, recommendations });
-    }
-  });
-  defineTool(server, {
-    name: "List_Role_Assignments",
-    title: "List Role Assignments",
-    description: "List role assignments in a subscription.",
-    tier: "read",
-    cli: "az role assignment list --all",
-    ref: { method: "GET", path: "/subscriptions/{sub}/providers/Microsoft.Authorization/roleAssignments", apiVersion: "2022-04-01" },
-    inputSchema: {
-      ...subscriptionSchema,
-      filter: external_exports.string().optional().describe(`Optional OData $filter, e.g. "principalId eq '{guid}'" or "atScope()".`)
-    },
-    handler: async ({ subscription_id, filter }) => {
-      const sub = await resolveSubscription(subscription_id);
-      const query = {};
-      if (filter)
-        query.$filter = filter;
-      const { items, truncated } = await armCollect(`/subscriptions/${sub}/providers/Microsoft.Authorization/roleAssignments`, { apiVersion: "2022-04-01", query });
-      const assignments = items.map((r) => {
-        const props = propsOf(r);
-        return { id: r.id ?? null, name: r.name ?? null, role_definition_id: props.roleDefinitionId ?? null, principal_id: props.principalId ?? null, principal_type: props.principalType ?? null, scope: props.scope ?? null, created_on: props.createdOn ?? null };
-      });
-      return formatResult({ subscription_id: sub, count: assignments.length, truncated, role_assignments: assignments });
-    }
-  });
-  defineTool(server, {
-    name: "List_Role_Definitions",
-    title: "List Role Definitions",
-    description: "List RBAC role definitions visible at subscription scope, optionally custom roles only.",
-    tier: "read",
-    cli: "az role definition list [--custom-role-only]",
-    ref: { method: "GET", path: "/subscriptions/{sub}/providers/Microsoft.Authorization/roleDefinitions", apiVersion: "2022-04-01" },
-    inputSchema: {
-      ...subscriptionSchema,
-      custom_only: external_exports.boolean().optional().describe("Only return custom roles.")
-    },
-    handler: async ({ subscription_id, custom_only }) => {
-      const sub = await resolveSubscription(subscription_id);
-      const query = {};
-      if (custom_only)
-        query.$filter = "type eq 'CustomRole'";
-      const { items, truncated } = await armCollect(`/subscriptions/${sub}/providers/Microsoft.Authorization/roleDefinitions`, { apiVersion: "2022-04-01", query });
-      const roles = items.map((r) => {
-        const props = propsOf(r);
-        return { id: r.id ?? null, name: r.name ?? null, role_name: props.roleName ?? null, type: props.type ?? null, description: props.description ?? null };
-      });
-      return formatResult({ subscription_id: sub, count: roles.length, truncated, role_definitions: roles });
-    }
-  });
-  defineTool(server, {
-    name: "List_Activity_Log",
-    title: "List Activity Log",
-    description: "List activity log events in a subscription from a start time.",
-    tier: "read",
-    cli: "az monitor activity-log list --start-time <t>",
-    ref: { method: "GET", path: "/subscriptions/{sub}/providers/Microsoft.Insights/eventtypes/management/values", apiVersion: "2015-04-01" },
-    inputSchema: {
-      ...subscriptionSchema,
-      start_time: external_exports.string().describe("Start of the window as an ISO 8601 timestamp, e.g. 2026-07-01T00:00:00Z. The activity log retains 90 days."),
-      end_time: external_exports.string().optional().describe("Optional end of the window as an ISO 8601 timestamp. Defaults to now."),
-      resource_group: external_exports.string().optional().describe("Optional resource group name to scope events.")
-    },
-    handler: async ({ subscription_id, start_time, end_time, resource_group }) => {
-      const sub = await resolveSubscription(subscription_id);
-      if (!ISO_TIME.test(start_time) || end_time && !ISO_TIME.test(end_time))
-        throw new Error("start_time and end_time must be ISO 8601 timestamps.");
-      if (resource_group?.includes("'"))
-        throw new Error("resource_group cannot contain a quote.");
-      let filter = `eventTimestamp ge '${start_time}'`;
-      if (end_time)
-        filter += ` and eventTimestamp le '${end_time}'`;
-      if (resource_group)
-        filter += ` and resourceGroupName eq '${resource_group}'`;
-      const { items, truncated } = await armCollect(`/subscriptions/${sub}/providers/Microsoft.Insights/eventtypes/management/values`, { apiVersion: "2015-04-01", query: { $filter: filter } });
-      const events = items.map((e) => {
-        const operation = isJsonObject2(e.operationName) ? e.operationName.localizedValue ?? e.operationName.value ?? null : null;
-        const status = isJsonObject2(e.status) ? e.status.value ?? null : null;
-        return { event_timestamp: e.eventTimestamp ?? null, operation_name: operation, status, level: e.level ?? null, resource_group: e.resourceGroupName ?? null, resource_id: e.resourceId ?? null, caller: e.caller ?? null, correlation_id: e.correlationId ?? null };
-      });
-      return formatResult({ subscription_id: sub, start_time, end_time: end_time ?? null, count: events.length, truncated, events });
-    }
-  });
-  defineTool(server, {
-    name: "Query_Costs",
-    title: "Query Costs",
-    description: "Query subscription cost data from Cost Management, grouped by a dimension (default: service name).",
-    tier: "read",
-    cli: "az costmanagement query --type ActualCost --scope subscriptions/<sub>",
-    ref: { method: "POST", path: "/subscriptions/{sub}/providers/Microsoft.CostManagement/query", apiVersion: "2023-11-01" },
-    inputSchema: {
-      ...subscriptionSchema,
-      timeframe: external_exports.enum(["MonthToDate", "BillingMonthToDate", "TheLastMonth", "TheLastBillingMonth", "WeekToDate", "Custom"]).optional().describe("Reporting window. Default MonthToDate."),
-      from_date: external_exports.string().optional().describe("Start date (ISO 8601) when timeframe is Custom."),
-      to_date: external_exports.string().optional().describe("End date (ISO 8601) when timeframe is Custom."),
-      group_by: external_exports.string().optional().describe("Dimension to group by, e.g. ServiceName, ResourceGroupName, ResourceLocation, MeterCategory. Default ServiceName."),
-      granularity: external_exports.enum(["None", "Daily", "Monthly"]).optional().describe("Time granularity. Default None (single total per group).")
-    },
-    handler: async ({ subscription_id, timeframe, from_date, to_date, group_by, granularity }) => {
-      const sub = await resolveSubscription(subscription_id);
-      return formatResult({ subscription_id: sub, ...await costQuery(sub, { timeframe, from_date, to_date, group_by, granularity }) });
-    }
-  });
-  defineTool(server, {
-    name: "Tag_Resource",
-    title: "Tag Resource",
-    description: "Merge tags onto a resource by ARM resource id.",
-    tier: "write",
-    cli: "az tag update --resource-id <id> --operation Merge --tags k=v",
-    ref: { method: "PATCH", path: "{resourceId}/providers/Microsoft.Resources/tags/default", apiVersion: "2021-04-01" },
-    inputSchema: {
-      resource_id: external_exports.string().describe("Full ARM resource id (starts with /subscriptions/...)."),
-      tags: external_exports.record(external_exports.string(), external_exports.string()).describe("Tag key/value pairs to merge.")
-    },
-    handler: async ({ resource_id, tags }) => {
-      if (!resource_id.startsWith("/"))
-        throw new Error("resource_id must start with '/'.");
-      const { body } = await armRequest(`${resource_id}/providers/Microsoft.Resources/tags/default`, { apiVersion: "2021-04-01", method: "PATCH", body: { operation: "Merge", properties: { tags } } });
-      return formatResult({ ok: true, resource_id, tags, result: body });
-    }
-  });
-  defineTool(server, {
-    name: "Create_Resource_Group",
-    title: "Create Resource Group",
-    description: "Create or update a resource group.",
-    tier: "write",
-    cli: "az group create -n <rg> -l <location>",
-    ref: { method: "PUT", path: "/subscriptions/{sub}/resourceGroups/{rg}", apiVersion: "2021-04-01" },
-    inputSchema: {
-      ...subscriptionSchema,
-      resource_group: external_exports.string().describe("Resource group name to create or update."),
-      location: external_exports.string().describe("Azure region for the group, e.g. eastus."),
-      tags: external_exports.record(external_exports.string(), external_exports.string()).optional().describe("Optional tag key/value pairs.")
-    },
-    handler: async ({ subscription_id, resource_group, location, tags }) => {
-      const sub = await resolveSubscription(subscription_id);
-      const requestBody = { location };
-      if (tags)
-        requestBody.tags = tags;
-      const { status, body } = await armRequest(`/subscriptions/${sub}/resourceGroups/${segment(resource_group, "resource_group")}`, { apiVersion: "2021-04-01", method: "PUT", body: requestBody });
-      return formatResult({ ok: true, action: "create", subscription_id: sub, resource_group, location, http_status: status, result: body });
-    }
-  });
-  defineTool(server, {
-    name: "Delete_Resource_Group",
-    title: "Delete Resource Group",
-    description: "Delete a resource group and all resources in it.",
-    tier: "destructive",
-    impact: "deletes the group and every resource in it",
-    cli: "az group delete -n <rg> --yes",
-    ref: { method: "DELETE", path: "/subscriptions/{sub}/resourceGroups/{rg}", apiVersion: "2021-04-01" },
-    inputSchema: {
-      ...subscriptionSchema,
-      resource_group: external_exports.string().describe("Resource group name to delete. This deletes the group and every resource inside it.")
-    },
-    handler: async ({ subscription_id, resource_group }) => {
-      const sub = await resolveSubscription(subscription_id);
-      const { status } = await armRequest(`/subscriptions/${sub}/resourceGroups/${segment(resource_group, "resource_group")}`, { apiVersion: "2021-04-01", method: "DELETE" });
-      return formatResult({ ok: true, action: "delete", subscription_id: sub, resource_group, http_status: status, note: status === 202 ? "Accepted; deletion is asynchronous and removes all resources in the group." : "Completed." });
-    }
-  });
-  defineTool(server, {
-    name: "Delete_Resource",
-    title: "Delete Resource",
-    description: "Delete a single resource by its full ARM resource id. Irreversible.",
-    tier: "destructive",
-    impact: "deletes the resource",
-    cli: "az resource delete --ids <id>",
-    ref: { method: "DELETE", path: "(full ARM resource id)", apiVersion: "(auto-negotiated)" },
-    inputSchema: {
-      resource_id: external_exports.string().describe("Full ARM resource id of the resource to delete."),
-      api_version: external_exports.string().optional().describe("Optional ARM api-version. If omitted or wrong, the supported version is auto-negotiated.")
-    },
-    handler: async ({ resource_id, api_version }) => {
-      if (!resource_id.startsWith("/"))
-        throw new Error("resource_id must start with '/'.");
-      const { status } = await armRequest(resource_id, { apiVersion: api_version ?? "2021-04-01", method: "DELETE" });
-      return formatResult({ ok: true, action: "delete", resource_id, http_status: status, note: status === 202 ? "Accepted; deletion is asynchronous." : "Completed." });
-    }
-  });
-}
-async function costQuery(sub, options) {
-  const timeframe = options.timeframe ?? "MonthToDate";
-  const requestBody = {
-    type: "ActualCost",
-    timeframe,
-    dataset: {
-      granularity: options.granularity ?? "None",
-      aggregation: { totalCost: { name: "Cost", function: "Sum" } },
-      grouping: [{ type: "Dimension", name: options.group_by ?? "ServiceName" }]
-    }
-  };
-  if (options.ungrouped)
-    requestBody.dataset.grouping = [];
-  if (timeframe === "Custom") {
-    if (!options.from_date || !options.to_date)
-      throw new Error("from_date and to_date are required when timeframe is Custom.");
-    requestBody.timePeriod = { from: options.from_date, to: options.to_date };
+    return { scope: resourceId.replace(/\/+$/, ""), kind: "resource" };
   }
-  const { body } = await armRequest(`/subscriptions/${sub}/providers/Microsoft.CostManagement/query`, { apiVersion: "2023-11-01", method: "POST", body: requestBody });
-  const props = isJsonObject2(body) ? propsOf(body) : {};
-  return { columns: props.columns ?? null, rows: props.rows ?? null, next_link: props.nextLink ?? null };
+  if (resourceGroup)
+    return { scope: `/subscriptions/${sub}/resourceGroups/${segment(resourceGroup, "resource_group")}`, kind: "resource_group" };
+  return { scope: `/subscriptions/${sub}`, kind: "subscription" };
+}
+
+// dist/tools/access.js
+var RBAC_API = "2022-04-01";
+var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var PRIVILEGED_ROLES = /* @__PURE__ */ new Map([
+  ["owner", "8e3af657-a8ff-443c-a75c-2fe8c4bcb635"],
+  ["contributor", "b24988ac-6180-42a0-ab88-20f7382dd24c"],
+  ["user access administrator", "18d7d88d-d35e-4fb5-a5c3-7773c20a72d9"],
+  ["role based access control administrator", "f58310d9-a9f6-439a-9e8d-f62e7b41a168"],
+  ["reservations administrator", "a8889054-8d42-49c9-bc1c-52486c10e7cd"]
+]);
+var PRIVILEGED_IDS = new Set(PRIVILEGED_ROLES.values());
+var ASSIGNMENT_ID = /^\/subscriptions\/[^/?#]+(\/[^?#]+)?\/providers\/microsoft\.authorization\/roleassignments\/[0-9a-f-]{36}$/i;
+function assignmentIdOk(id) {
+  return ASSIGNMENT_ID.test(id) && !hasDotSegment(id) && !id.includes("\\");
+}
+function grantTier(role) {
+  const r = role.trim().toLowerCase();
+  const id = r.split("/").pop() ?? r;
+  return PRIVILEGED_ROLES.has(r) || PRIVILEGED_IDS.has(id) ? "destructive" : "write";
+}
+function definitionIsPrivileged(definition) {
+  const props = propsOf(definition);
+  const name = definition.name;
+  if (typeof name === "string" && PRIVILEGED_IDS.has(name.toLowerCase()))
+    return true;
+  if (typeof props.roleName === "string" && PRIVILEGED_ROLES.has(props.roleName.toLowerCase()))
+    return true;
+  const perms = Array.isArray(props.permissions) ? props.permissions.filter(isJsonObject2) : [];
+  const grants = /* @__PURE__ */ new Set(["*", "*/write", "microsoft.authorization/*", "microsoft.authorization/*/write", "microsoft.authorization/roleassignments/*", "microsoft.authorization/roleassignments/write"]);
+  return perms.some((p) => Array.isArray(p.actions) && p.actions.some((a) => grants.has(textOf(a).toLowerCase())));
+}
+async function findRole(scope, role) {
+  const trimmed = role.trim();
+  const id = trimmed.split("/").pop() ?? trimmed;
+  if (GUID.test(id)) {
+    const { body } = await armRequest(`${scope}/providers/Microsoft.Authorization/roleDefinitions/${id}`, { apiVersion: RBAC_API });
+    if (!isJsonObject2(body))
+      throw new Error(`Role definition ${id} was not found at ${scope}.`);
+    return body;
+  }
+  if (/['"\\]/.test(trimmed) || trimmed.length > 128)
+    throw new Error("role must be a role name or role definition id.");
+  const { items } = await armCollect(`${scope}/providers/Microsoft.Authorization/roleDefinitions`, { apiVersion: RBAC_API, query: { $filter: `roleName eq '${trimmed}'` } });
+  const match = items[0];
+  if (!match)
+    throw new Error(`No role named "${trimmed}" at ${scope}. List_Role_Definitions lists them.`);
+  return match;
+}
+async function resolvePrincipals(ids) {
+  const out = /* @__PURE__ */ new Map();
+  const unique = [...new Set(ids.filter((i) => GUID.test(i)))];
+  for (let i = 0; i < unique.length; i += 1e3) {
+    const res = await httpJson(new URL(`${GRAPH_BASE}/directoryObjects/getByIds`), GRAPH_RESOURCE, "POST", {
+      ids: unique.slice(i, i + 1e3),
+      types: ["user", "group", "servicePrincipal"]
+    });
+    if (!res.ok)
+      throw new Error(`Graph directoryObjects/getByIds answered ${res.status}. The identity needs Directory.Read.All (or User.Read.All, Group.Read.All, Application.Read.All) to show names.`);
+    const values = isJsonObject2(res.body) && Array.isArray(res.body.value) ? res.body.value.filter(isJsonObject2) : [];
+    for (const v of values) {
+      const id = textOf(v.id);
+      out.set(id, {
+        id,
+        display_name: textOf(v.displayName) || null,
+        type: textOf(v["@odata.type"]).replace("#microsoft.graph.", "") || null,
+        upn: textOf(v.userPrincipalName) || textOf(v.appId) || null
+      });
+    }
+  }
+  return out;
+}
+function registerAccessTools(server) {
+  defineTool(server, {
+    name: "Create_Role_Assignment",
+    title: "Create Role Assignment",
+    description: "Grant an Azure RBAC role to a user, group or service principal (by Entra object id) on a subscription, a resource group or one resource. Roles that can grant access or change everything (Owner, Contributor, User Access Administrator, Role Based Access Control Administrator, Reservations Administrator, or a custom role with Microsoft.Authorization writes or '*') need the destructive gate too.",
+    tier: "write",
+    runtimeTier: (args) => grantTier(args.role),
+    impact: "grants a role that can take over the scope or grant access to others",
+    cli: "az role assignment create --assignee-object-id <id> --role <role> --scope <scope>",
+    ref: { method: "PUT", path: "{scope}/providers/Microsoft.Authorization/roleAssignments/{guid}", apiVersion: RBAC_API },
+    inputSchema: {
+      ...subscriptionSchema,
+      principal_id: external_exports.string().regex(GUID, "principal_id must be an Entra object id (GUID)").describe("Entra object id of the user, group or service principal (not the app id)."),
+      principal_type: external_exports.enum(["User", "Group", "ServicePrincipal", "ForeignGroup"]).optional().describe("Principal type. Set it for a principal created in the last few minutes, so ARM does not wait on replication."),
+      role: external_exports.string().min(1).max(200).describe("Role name (e.g. Reader, Storage Blob Data Reader) or role definition id."),
+      resource_group: external_exports.string().optional().describe("Grant on this resource group."),
+      resource_id: external_exports.string().optional().describe("Grant on this one resource, by full ARM resource id. Omit both for the whole subscription."),
+      description: external_exports.string().max(512).optional().describe("Why the access is granted; stored on the assignment.")
+    },
+    handler: async ({ subscription_id, principal_id, principal_type, role, resource_group, resource_id, description }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const { scope, kind } = armScope(sub, resource_group, resource_id);
+      const definition = await findRole(scope, role);
+      const roleName = textOf(propsOf(definition).roleName) || role;
+      if (definitionIsPrivileged(definition))
+        requireTier("Create_Role_Assignment", "destructive", `grants ${roleName}, which can take over the scope or grant access to others`);
+      const props = { roleDefinitionId: textOf(definition.id), principalId: principal_id };
+      if (principal_type)
+        props.principalType = principal_type;
+      if (description)
+        props.description = description;
+      const { status, body } = await armRequest(`${scope}/providers/Microsoft.Authorization/roleAssignments/${randomUUID()}`, { apiVersion: RBAC_API, method: "PUT", body: { properties: props } });
+      return formatResult({ ok: true, action: "grant", scope, scope_kind: kind, role: roleName, principal_id, http_status: status, assignment_id: isJsonObject2(body) ? body.id ?? null : null });
+    }
+  });
+  defineTool(server, {
+    name: "Delete_Role_Assignment",
+    title: "Delete Role Assignment",
+    description: "Revoke an Azure RBAC role assignment by its full id (from List_Role_Assignments or View_Access). The principal loses that access at that scope; inherited and other assignments stay.",
+    tier: "destructive",
+    impact: "revokes the access; anything running as that principal may start failing",
+    cli: "az role assignment delete --ids <assignment id>",
+    ref: { method: "DELETE", path: "{scope}/providers/Microsoft.Authorization/roleAssignments/{guid}", apiVersion: RBAC_API },
+    inputSchema: {
+      assignment_id: external_exports.string().describe("Full role assignment id: <scope>/providers/Microsoft.Authorization/roleAssignments/<guid>.")
+    },
+    handler: async ({ assignment_id }) => {
+      if (!assignmentIdOk(assignment_id))
+        throw new Error("assignment_id must be a full role assignment id: /subscriptions/<id>[/...]/providers/Microsoft.Authorization/roleAssignments/<guid>.");
+      const { status } = await armRequest(assignment_id, { apiVersion: RBAC_API, method: "DELETE" });
+      return formatResult({ ok: true, action: "revoke", assignment_id, http_status: status, note: status === 204 ? "No assignment by that id existed." : "Access revoked." });
+    }
+  });
 }
 
 // dist/apps/data.js
@@ -35816,6 +35700,442 @@ function registerView(server, view) {
   }, callback);
 }
 
+// dist/apps/views/actions.js
+var ACTION_CSS = `
+.actions button { padding:3px 8px; font-size:12px; margin-right:4px; }
+.actions { display:inline-flex; gap:4px; }
+/* The action column stays in view when a wide table scrolls sideways. */
+td.col-actions, th.col-actions { position:sticky; right:0; box-shadow:-1px 0 0 var(--line); }
+td.col-actions { background:var(--bg); } th.col-actions { z-index:2; }
+.actions button { margin-right:0; }
+.actions button.arm { background:var(--bad); color:var(--on-bad); border-color:var(--bad); }
+`;
+var ACTION_JS = `
+function wireActions(root, view, toolFor, argsFor, statusEl) {
+  root.querySelectorAll('button[data-action]').forEach((b) => {
+    b.onclick = async () => {
+      if (!b.classList.contains('arm')) {
+        root.querySelectorAll('button.arm').forEach((o) => { o.classList.remove('arm'); o.textContent = o.dataset.label; });
+        b.classList.add('arm'); b.textContent = 'Confirm ' + b.dataset.label.toLowerCase();
+        statusEl.textContent = 'Click again to ' + b.dataset.label.toLowerCase() + ' ' + b.dataset.name + '. Any other button cancels.'; return;
+      }
+      b.disabled = true; b.textContent = b.dataset.label + '\u2026';
+      const row = view.rows.find((r) => r.id === b.dataset.id);
+      try {
+        const out = await view.call(toolFor(b.dataset.action), { ...argsFor(row), confirm: true });
+        statusEl.innerHTML = '<span class="badge ok">' + esc(b.dataset.label) + ' accepted</span> ' + esc(row.name) + (out && out.note ? ' \xB7 ' + esc(out.note) : '') + ' \xB7 refresh in a minute to see the new state.';
+      } catch (e) {
+        statusEl.innerHTML = errorBox(e.message, b.dataset.label + ' was refused. Nothing was changed.');
+      }
+      b.disabled = false; b.classList.remove('arm'); b.textContent = b.dataset.label;
+    };
+  });
+}
+function actionButton(row, action, label) {
+  return '<button type="button" data-action="' + esc(action) + '" data-id="' + esc(row.id) + '" data-name="' + esc(row.name) + '" data-label="' + esc(label) + '" aria-label="' + esc(label + ' ' + row.name) + '">' + esc(label) + '</button>';
+}
+async function refresh(view, tool, statusEl) {
+  statusEl.textContent = 'Refreshing\u2026';
+  try { view.data = await view.call(tool, view.input); view.redraw(); } catch (e) { statusEl.innerHTML = errorBox(e.message, 'Refresh failed. The table shows the last result.'); }
+}
+`;
+
+// dist/apps/views/access.js
+function registerAccessView(server) {
+  registerView(server, {
+    name: "View_Access",
+    title: "Access",
+    description: "Interactive access board for one subscription: every Azure RBAC role assignment at and below it with the principal's name, the role, where it applies and whether the role is privileged (Owner, Contributor, User Access Administrator and the like). Read-only to open. Remove calls Delete_Role_Assignment (destructive gate) and the Add access form calls Create_Role_Assignment (write gate; destructive for privileged roles), both with confirm: true after a second click. The same data is returned as JSON for hosts without MCP Apps.",
+    inputSchema: {
+      ...subscriptionSchema,
+      resource_group: external_exports.string().optional().describe("Only assignments that apply to this resource group (its own, its resources', and inherited ones).")
+    },
+    invoking: "Reading role assignments\u2026",
+    invoked: "Access ready",
+    page: {
+      title: "Azure Access",
+      css: ACTION_CSS + `
+.addform { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin:0 0 10px; }
+.addform label { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--subtle); }
+.addform input { min-width:12ch; }
+.addform button.arm { background:var(--bad-bg); color:var(--bad); }
+.toggle { display:inline-flex; gap:6px; align-items:center; font-size:12px; color:var(--muted); }
+`,
+      script: `
+${ACTION_JS}
+boot((root, view) => {
+  const d = view.data;
+  const rows = (d.assignments ?? []).map((a) => ({ ...a, name: a.principal_name ?? a.principal_id }));
+  view.rows = rows;
+  const priv = rows.filter((r) => r.privileged).length;
+  root.innerHTML = '<h1>Access <span class="badge">' + rows.length + ' assignments</span> '
+    + (priv ? '<span class="badge warn">' + priv + ' privileged</span>' : badge('no privileged grants'))
+    + (d.truncated ? ' <span class="badge warn">partial</span>' : '') + '</h1>'
+    + '<div class="status" id="status" role="status" aria-live="polite"></div>'
+    + '<h2 id="h-add">Add access</h2>'
+    + '<form class="addform" id="add" aria-labelledby="h-add">'
+    + '<label>Principal object id<input id="a-principal" required pattern="[0-9a-fA-F-]{36}" placeholder="00000000-0000-0000-0000-000000000000"></label>'
+    + '<label>Type<select id="a-type"><option value="">Auto</option><option>User</option><option>Group</option><option>ServicePrincipal</option></select></label>'
+    + '<label>Role<input id="a-role" list="a-roles" required value="Reader"></label><datalist id="a-roles">' + (d.role_names ?? []).map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist>'
+    + '<label>Scope<select id="a-scope"><option value="">Whole subscription</option>' + (d.resource_groups ?? []).map((g) => '<option' + (g === view.input.resource_group ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></label>'
+    + '<button type="submit" id="a-go">Add access</button></form>'
+    + '<h2>Assignments</h2><div id="list"></div>'
+    + (d.notes?.length ? '<h2>Notes</h2>' + d.notes.map((n) => '<p class="muted">' + esc(n) + '</p>').join('') : '');
+  const status = $('#status');
+  const t = table($('#list'), rows, [
+    { key: 'name', label: 'Principal', render: (v, r) => esc(v) + (r.principal_upn ? '<div class="muted mono">' + esc(r.principal_upn) + '</div>' : '') },
+    { key: 'principal_type', label: 'Type' },
+    { key: 'role', label: 'Role', render: (v, r) => '<span class="badge ' + (r.privileged ? 'warn' : '') + '">' + esc(v) + '</span>' },
+    { key: 'scope_kind', label: 'On' },
+    { key: 'scope_name', label: 'Where' },
+    { key: 'created_on', label: 'Granted', render: (v) => '<span title="' + esc(v) + '">' + esc(fmtAgo(v)) + '</span>' },
+    { key: 'id', label: '', cls: 'col-actions', render: (_v, r) => '<span class="actions">' + actionButton(r, 'revoke', 'Remove') + '</span>' },
+  ], {
+    placeholder: 'Filter by principal, role or scope\u2026',
+    toolbar: '<label class="toggle"><input type="checkbox" id="only-priv"> Privileged only</label>',
+    empty: 'No role assignments are visible to this identity here.',
+    onDraw: (el) => {
+      wireActions(el, view, () => 'Delete_Role_Assignment', (r) => ({ assignment_id: r.id }), status);
+      const box = $('#only-priv', el);
+      if (box) { box.checked = !!view.onlyPriv; box.onchange = () => { view.onlyPriv = box.checked; t.setPredicate(view.onlyPriv ? (r) => r.privileged : null); }; }
+    },
+  });
+  const form = $('#add'), go = $('#a-go');
+  const disarm = () => { go.classList.remove('arm'); go.textContent = 'Add access'; };
+  form.querySelectorAll('select, input').forEach((el) => { el.oninput = disarm; });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const principal = $('#a-principal').value.trim(), type = $('#a-type').value, role = $('#a-role').value.trim(), scope = $('#a-scope').value;
+    if (!go.classList.contains('arm')) {
+      go.classList.add('arm'); go.textContent = 'Confirm add';
+      status.textContent = 'Click again to grant ' + role + ' to ' + principal + ' on ' + (scope ? 'resource group ' + scope : 'the whole subscription') + '.';
+      return;
+    }
+    go.disabled = true; go.textContent = 'Adding\u2026';
+    try {
+      await view.call('Create_Role_Assignment', { subscription_id: d.subscription_id, principal_id: principal, role, ...(type ? { principal_type: type } : {}), ...(scope ? { resource_group: scope } : {}), confirm: true });
+      status.innerHTML = '<span class="badge ok">Access granted</span> ' + esc(role) + ' \xB7 refreshing\u2026';
+      await refresh(view, 'View_Access', status);
+    } catch (err) {
+      status.innerHTML = errorBox(err.message, 'Add access was refused. Nothing was changed.');
+    }
+    go.disabled = false; disarm();
+  };
+});
+`
+    },
+    load: async ({ subscription_id, resource_group }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const notes = [];
+      const scope = resource_group ? `/subscriptions/${sub}/resourceGroups/${segment(resource_group, "resource_group")}` : `/subscriptions/${sub}`;
+      const [assignments, definitions, groups] = await Promise.all([
+        attempt("Role assignments", () => armCollect(`${scope}/providers/Microsoft.Authorization/roleAssignments`, { apiVersion: "2022-04-01" }), notes),
+        attempt("Role definitions", () => armCollect(`/subscriptions/${sub}/providers/Microsoft.Authorization/roleDefinitions`, { apiVersion: "2022-04-01" }), notes),
+        attempt("Resource groups", () => armCollect(`/subscriptions/${sub}/resourcegroups`, { apiVersion: "2021-04-01" }), notes)
+      ]);
+      const defs = /* @__PURE__ */ new Map();
+      for (const def of definitions?.items ?? [])
+        defs.set(textOf(def.name).toLowerCase(), def);
+      const items = assignments?.items ?? [];
+      const principals = await attempt("Principal names (Microsoft Graph)", () => resolvePrincipals(items.map((a) => textOf(propsOf(a).principalId))), notes) ?? /* @__PURE__ */ new Map();
+      const rows = items.map((a) => {
+        const props = propsOf(a);
+        const defId = (textOf(props.roleDefinitionId).split("/").pop() ?? "").toLowerCase();
+        const def = defs.get(defId);
+        const at = textOf(props.scope);
+        const kind = /\/providers\//i.test(at.replace(/^\/subscriptions\/[^/]+/i, "")) ? "resource" : /\/resourceGroups\//i.test(at) ? "resource_group" : at.startsWith("/providers/Microsoft.Management") ? "management_group" : at === "/" ? "root" : "subscription";
+        const principal = principals.get(textOf(props.principalId));
+        return {
+          id: str(a.id),
+          principal_id: str(props.principalId),
+          principal_name: principal?.display_name ?? null,
+          principal_upn: principal?.upn ?? null,
+          principal_type: str(props.principalType) ?? principal?.type ?? null,
+          role: def ? textOf(propsOf(def).roleName) : defId,
+          privileged: def ? definitionIsPrivileged(def) : false,
+          scope: at,
+          scope_kind: kind,
+          scope_name: kind === "subscription" ? "(subscription)" : at.split("/").pop() ?? at,
+          created_on: str(props.createdOn),
+          description: str(props.description)
+        };
+      });
+      rows.sort((x, y) => Number(y.privileged) - Number(x.privileged) || textOf(x.role).localeCompare(textOf(y.role)));
+      return {
+        subscription_id: sub,
+        resource_group: resource_group ?? null,
+        count: rows.length,
+        privileged: rows.filter((r) => r.privileged).length,
+        assignments: rows,
+        role_names: [...defs.values()].map((d) => textOf(propsOf(d).roleName)).filter(Boolean).sort((a, b) => a.localeCompare(b)),
+        resource_groups: (groups?.items ?? []).map((g) => textOf(g.name)).filter(Boolean).sort((a, b) => a.localeCompare(b)),
+        truncated: !!assignments?.truncated,
+        notes
+      };
+    }
+  });
+}
+
+// dist/tools/governance.js
+var ISO_TIME = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/;
+function registerGovernanceTools(server) {
+  defineTool(server, {
+    name: "Resource_Health",
+    title: "Resource Health",
+    description: "Report availability status for resources in a subscription.",
+    tier: "read",
+    cli: "az rest --uri /subscriptions/{sub}/providers/Microsoft.ResourceHealth/availabilityStatuses?api-version=2020-05-01",
+    ref: { method: "GET", path: "/subscriptions/{sub}/providers/Microsoft.ResourceHealth/availabilityStatuses", apiVersion: "2020-05-01" },
+    inputSchema: { ...subscriptionSchema },
+    handler: async ({ subscription_id }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const { items, truncated } = await armCollect(`/subscriptions/${sub}/providers/Microsoft.ResourceHealth/availabilityStatuses`, { apiVersion: "2020-05-01" });
+      const statuses = items.map((s) => {
+        const props = propsOf(s);
+        return { target: s.id ?? null, availability_state: props.availabilityState ?? null, summary: props.summary ?? null, occurred: props.occuredTime ?? null };
+      });
+      const rollup = {};
+      for (const s of statuses) {
+        const state = typeof s.availability_state === "string" ? s.availability_state : "Unknown";
+        rollup[state] = (rollup[state] ?? 0) + 1;
+      }
+      return formatResult({ subscription_id: sub, count: statuses.length, truncated, rollup, statuses });
+    }
+  });
+  defineTool(server, {
+    name: "List_Advisor_Recommendations",
+    title: "List Advisor Recommendations",
+    description: "List Azure Advisor recommendations for a subscription, optionally filtered by category.",
+    tier: "read",
+    cli: "az advisor recommendation list [--category <c>]",
+    ref: { method: "GET", path: "/subscriptions/{sub}/providers/Microsoft.Advisor/recommendations", apiVersion: "2023-01-01" },
+    inputSchema: {
+      ...subscriptionSchema,
+      category: external_exports.enum(["Cost", "HighAvailability", "Performance", "Security", "OperationalExcellence"]).optional().describe("Optional Advisor category filter.")
+    },
+    handler: async ({ subscription_id, category }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const query = {};
+      if (category)
+        query.$filter = `Category eq '${category}'`;
+      const { items, truncated } = await armCollect(`/subscriptions/${sub}/providers/Microsoft.Advisor/recommendations`, { apiVersion: "2023-01-01", query });
+      const recommendations = items.map((r) => {
+        const props = propsOf(r);
+        return {
+          id: r.id ?? null,
+          category: props.category ?? null,
+          impact: props.impact ?? null,
+          problem: dig(props, "shortDescription", "problem"),
+          solution: dig(props, "shortDescription", "solution"),
+          impacted_resource: props.impactedValue ?? null,
+          impacted_type: props.impactedField ?? null
+        };
+      });
+      return formatResult({ subscription_id: sub, count: recommendations.length, truncated, recommendations });
+    }
+  });
+  defineTool(server, {
+    name: "List_Role_Assignments",
+    title: "List Role Assignments",
+    description: "List role assignments in a subscription.",
+    tier: "read",
+    cli: "az role assignment list --all",
+    ref: { method: "GET", path: "/subscriptions/{sub}/providers/Microsoft.Authorization/roleAssignments", apiVersion: "2022-04-01" },
+    inputSchema: {
+      ...subscriptionSchema,
+      filter: external_exports.string().optional().describe(`Optional OData $filter, e.g. "principalId eq '{guid}'" or "atScope()".`)
+    },
+    handler: async ({ subscription_id, filter }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const query = {};
+      if (filter)
+        query.$filter = filter;
+      const { items, truncated } = await armCollect(`/subscriptions/${sub}/providers/Microsoft.Authorization/roleAssignments`, { apiVersion: "2022-04-01", query });
+      const assignments = items.map((r) => {
+        const props = propsOf(r);
+        return { id: r.id ?? null, name: r.name ?? null, role_definition_id: props.roleDefinitionId ?? null, principal_id: props.principalId ?? null, principal_type: props.principalType ?? null, scope: props.scope ?? null, created_on: props.createdOn ?? null };
+      });
+      return formatResult({ subscription_id: sub, count: assignments.length, truncated, role_assignments: assignments });
+    }
+  });
+  defineTool(server, {
+    name: "List_Role_Definitions",
+    title: "List Role Definitions",
+    description: "List RBAC role definitions visible at subscription scope, optionally custom roles only.",
+    tier: "read",
+    cli: "az role definition list [--custom-role-only]",
+    ref: { method: "GET", path: "/subscriptions/{sub}/providers/Microsoft.Authorization/roleDefinitions", apiVersion: "2022-04-01" },
+    inputSchema: {
+      ...subscriptionSchema,
+      custom_only: external_exports.boolean().optional().describe("Only return custom roles.")
+    },
+    handler: async ({ subscription_id, custom_only }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const query = {};
+      if (custom_only)
+        query.$filter = "type eq 'CustomRole'";
+      const { items, truncated } = await armCollect(`/subscriptions/${sub}/providers/Microsoft.Authorization/roleDefinitions`, { apiVersion: "2022-04-01", query });
+      const roles = items.map((r) => {
+        const props = propsOf(r);
+        return { id: r.id ?? null, name: r.name ?? null, role_name: props.roleName ?? null, type: props.type ?? null, description: props.description ?? null };
+      });
+      return formatResult({ subscription_id: sub, count: roles.length, truncated, role_definitions: roles });
+    }
+  });
+  defineTool(server, {
+    name: "List_Activity_Log",
+    title: "List Activity Log",
+    description: "List activity log events in a subscription from a start time.",
+    tier: "read",
+    cli: "az monitor activity-log list --start-time <t>",
+    ref: { method: "GET", path: "/subscriptions/{sub}/providers/Microsoft.Insights/eventtypes/management/values", apiVersion: "2015-04-01" },
+    inputSchema: {
+      ...subscriptionSchema,
+      start_time: external_exports.string().describe("Start of the window as an ISO 8601 timestamp, e.g. 2026-07-01T00:00:00Z. The activity log retains 90 days."),
+      end_time: external_exports.string().optional().describe("Optional end of the window as an ISO 8601 timestamp. Defaults to now."),
+      resource_group: external_exports.string().optional().describe("Optional resource group name to scope events.")
+    },
+    handler: async ({ subscription_id, start_time, end_time, resource_group }) => {
+      const sub = await resolveSubscription(subscription_id);
+      if (!ISO_TIME.test(start_time) || end_time && !ISO_TIME.test(end_time))
+        throw new Error("start_time and end_time must be ISO 8601 timestamps.");
+      if (resource_group?.includes("'"))
+        throw new Error("resource_group cannot contain a quote.");
+      let filter = `eventTimestamp ge '${start_time}'`;
+      if (end_time)
+        filter += ` and eventTimestamp le '${end_time}'`;
+      if (resource_group)
+        filter += ` and resourceGroupName eq '${resource_group}'`;
+      const { items, truncated } = await armCollect(`/subscriptions/${sub}/providers/Microsoft.Insights/eventtypes/management/values`, { apiVersion: "2015-04-01", query: { $filter: filter } });
+      const events = items.map((e) => {
+        const operation = isJsonObject2(e.operationName) ? e.operationName.localizedValue ?? e.operationName.value ?? null : null;
+        const status = isJsonObject2(e.status) ? e.status.value ?? null : null;
+        return { event_timestamp: e.eventTimestamp ?? null, operation_name: operation, status, level: e.level ?? null, resource_group: e.resourceGroupName ?? null, resource_id: e.resourceId ?? null, caller: e.caller ?? null, correlation_id: e.correlationId ?? null };
+      });
+      return formatResult({ subscription_id: sub, start_time, end_time: end_time ?? null, count: events.length, truncated, events });
+    }
+  });
+  defineTool(server, {
+    name: "Query_Costs",
+    title: "Query Costs",
+    description: "Query subscription cost data from Cost Management, grouped by a dimension (default: service name).",
+    tier: "read",
+    cli: "az costmanagement query --type ActualCost --scope subscriptions/<sub>",
+    ref: { method: "POST", path: "/subscriptions/{sub}/providers/Microsoft.CostManagement/query", apiVersion: "2023-11-01" },
+    inputSchema: {
+      ...subscriptionSchema,
+      timeframe: external_exports.enum(["MonthToDate", "BillingMonthToDate", "TheLastMonth", "TheLastBillingMonth", "WeekToDate", "Custom"]).optional().describe("Reporting window. Default MonthToDate."),
+      from_date: external_exports.string().optional().describe("Start date (ISO 8601) when timeframe is Custom."),
+      to_date: external_exports.string().optional().describe("End date (ISO 8601) when timeframe is Custom."),
+      group_by: external_exports.string().optional().describe("Dimension to group by, e.g. ServiceName, ResourceGroupName, ResourceLocation, MeterCategory. Default ServiceName."),
+      granularity: external_exports.enum(["None", "Daily", "Monthly"]).optional().describe("Time granularity. Default None (single total per group).")
+    },
+    handler: async ({ subscription_id, timeframe, from_date, to_date, group_by, granularity }) => {
+      const sub = await resolveSubscription(subscription_id);
+      return formatResult({ subscription_id: sub, ...await costQuery(sub, { timeframe, from_date, to_date, group_by, granularity }) });
+    }
+  });
+  defineTool(server, {
+    name: "Tag_Resource",
+    title: "Tag Resource",
+    description: "Merge tags onto a resource by ARM resource id.",
+    tier: "write",
+    cli: "az tag update --resource-id <id> --operation Merge --tags k=v",
+    ref: { method: "PATCH", path: "{resourceId}/providers/Microsoft.Resources/tags/default", apiVersion: "2021-04-01" },
+    inputSchema: {
+      resource_id: external_exports.string().describe("Full ARM resource id (starts with /subscriptions/...)."),
+      tags: external_exports.record(external_exports.string(), external_exports.string()).describe("Tag key/value pairs to merge.")
+    },
+    handler: async ({ resource_id, tags }) => {
+      if (!resource_id.startsWith("/"))
+        throw new Error("resource_id must start with '/'.");
+      const { body } = await armRequest(`${resource_id}/providers/Microsoft.Resources/tags/default`, { apiVersion: "2021-04-01", method: "PATCH", body: { operation: "Merge", properties: { tags } } });
+      return formatResult({ ok: true, resource_id, tags, result: body });
+    }
+  });
+  defineTool(server, {
+    name: "Create_Resource_Group",
+    title: "Create Resource Group",
+    description: "Create or update a resource group.",
+    tier: "write",
+    cli: "az group create -n <rg> -l <location>",
+    ref: { method: "PUT", path: "/subscriptions/{sub}/resourceGroups/{rg}", apiVersion: "2021-04-01" },
+    inputSchema: {
+      ...subscriptionSchema,
+      resource_group: external_exports.string().describe("Resource group name to create or update."),
+      location: external_exports.string().describe("Azure region for the group, e.g. eastus."),
+      tags: external_exports.record(external_exports.string(), external_exports.string()).optional().describe("Optional tag key/value pairs.")
+    },
+    handler: async ({ subscription_id, resource_group, location, tags }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const requestBody = { location };
+      if (tags)
+        requestBody.tags = tags;
+      const { status, body } = await armRequest(`/subscriptions/${sub}/resourceGroups/${segment(resource_group, "resource_group")}`, { apiVersion: "2021-04-01", method: "PUT", body: requestBody });
+      return formatResult({ ok: true, action: "create", subscription_id: sub, resource_group, location, http_status: status, result: body });
+    }
+  });
+  defineTool(server, {
+    name: "Delete_Resource_Group",
+    title: "Delete Resource Group",
+    description: "Delete a resource group and all resources in it.",
+    tier: "destructive",
+    impact: "deletes the group and every resource in it",
+    cli: "az group delete -n <rg> --yes",
+    ref: { method: "DELETE", path: "/subscriptions/{sub}/resourceGroups/{rg}", apiVersion: "2021-04-01" },
+    inputSchema: {
+      ...subscriptionSchema,
+      resource_group: external_exports.string().describe("Resource group name to delete. This deletes the group and every resource inside it.")
+    },
+    handler: async ({ subscription_id, resource_group }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const { status } = await armRequest(`/subscriptions/${sub}/resourceGroups/${segment(resource_group, "resource_group")}`, { apiVersion: "2021-04-01", method: "DELETE" });
+      return formatResult({ ok: true, action: "delete", subscription_id: sub, resource_group, http_status: status, note: status === 202 ? "Accepted; deletion is asynchronous and removes all resources in the group." : "Completed." });
+    }
+  });
+  defineTool(server, {
+    name: "Delete_Resource",
+    title: "Delete Resource",
+    description: "Delete a single resource by its full ARM resource id. Irreversible.",
+    tier: "destructive",
+    impact: "deletes the resource",
+    cli: "az resource delete --ids <id>",
+    ref: { method: "DELETE", path: "(full ARM resource id)", apiVersion: "(auto-negotiated)" },
+    inputSchema: {
+      resource_id: external_exports.string().describe("Full ARM resource id of the resource to delete."),
+      api_version: external_exports.string().optional().describe("Optional ARM api-version. If omitted or wrong, the supported version is auto-negotiated.")
+    },
+    handler: async ({ resource_id, api_version }) => {
+      if (!resource_id.startsWith("/"))
+        throw new Error("resource_id must start with '/'.");
+      const { status } = await armRequest(resource_id, { apiVersion: api_version ?? "2021-04-01", method: "DELETE" });
+      return formatResult({ ok: true, action: "delete", resource_id, http_status: status, note: status === 202 ? "Accepted; deletion is asynchronous." : "Completed." });
+    }
+  });
+}
+async function costQuery(sub, options) {
+  const timeframe = options.timeframe ?? "MonthToDate";
+  const requestBody = {
+    type: "ActualCost",
+    timeframe,
+    dataset: {
+      granularity: options.granularity ?? "None",
+      aggregation: { totalCost: { name: "Cost", function: "Sum" } },
+      grouping: [{ type: "Dimension", name: options.group_by ?? "ServiceName" }]
+    }
+  };
+  if (options.ungrouped)
+    requestBody.dataset.grouping = [];
+  if (timeframe === "Custom") {
+    if (!options.from_date || !options.to_date)
+      throw new Error("from_date and to_date are required when timeframe is Custom.");
+    requestBody.timePeriod = { from: options.from_date, to: options.to_date };
+  }
+  const { body } = await armRequest(`/subscriptions/${sub}/providers/Microsoft.CostManagement/query`, { apiVersion: "2023-11-01", method: "POST", body: requestBody });
+  const props = isJsonObject2(body) ? propsOf(body) : {};
+  return { columns: props.columns ?? null, rows: props.rows ?? null, next_link: props.nextLink ?? null };
+}
+
 // dist/apps/views/costs.js
 function usageDate(value) {
   const s = typeof value === "string" || typeof value === "number" ? String(value) : "";
@@ -36010,25 +36330,10 @@ boot((root, view) => {
 var LOCKS_API = "2020-05-01";
 var DEPLOYMENTS_API = "2021-04-01";
 var LOCK_NAME = /^[^<>*%&:\\?.+/#]{1,90}$/;
-var LOCK_ID = /^\/subscriptions\/[^/?#]+(\/[^?#]+)?\/providers\/microsoft\.authorization\/locks\/[^/?#]+$/i;
-var RESOURCE_ID = /^\/subscriptions\/[^/?#]+\/resourcegroups\/[^/?#]+\/providers\/[^?#]+$/i;
-var hasDotSegment = (path) => path.split("/").some((s) => s === "." || s === "..");
 function lockIdOk(id) {
   return LOCK_ID.test(id) && !hasDotSegment(id) && !id.includes("\\");
 }
-function lockScope(sub, resourceGroup, resourceId) {
-  if (resourceGroup && resourceId)
-    throw new Error("Pass resource_group or resource_id, not both.");
-  if (resourceId) {
-    if (!RESOURCE_ID.test(resourceId) || hasDotSegment(resourceId) || resourceId.includes("\\")) {
-      throw new Error("resource_id must be a full ARM resource id: /subscriptions/<id>/resourceGroups/<rg>/providers/<namespace>/<type>/<name>.");
-    }
-    return { scope: resourceId.replace(/\/+$/, ""), kind: "resource" };
-  }
-  if (resourceGroup)
-    return { scope: `/subscriptions/${sub}/resourceGroups/${segment(resourceGroup, "resource_group")}`, kind: "resource_group" };
-  return { scope: `/subscriptions/${sub}`, kind: "subscription" };
-}
+var LOCK_ID = /^\/subscriptions\/[^/?#]+(\/[^?#]+)?\/providers\/microsoft\.authorization\/locks\/[^/?#]+$/i;
 function lockShape(lock) {
   const id = typeof lock.id === "string" ? lock.id : "";
   const scope = id.replace(/\/providers\/Microsoft\.Authorization\/locks\/[^/]+$/i, "");
@@ -36118,7 +36423,7 @@ function registerLockTools(server) {
       if (!LOCK_NAME.test(name) || name.trim() !== name)
         throw new Error("name must be 1 to 90 characters without <>*%&:\\?.+/# or leading/trailing spaces.");
       const sub = await resolveSubscription(subscription_id);
-      const { scope, kind } = lockScope(sub, resource_group, resource_id);
+      const { scope, kind } = armScope(sub, resource_group, resource_id);
       const props = { level };
       if (notes)
         props.notes = notes;
@@ -36164,46 +36469,6 @@ function registerLockTools(server) {
     }
   });
 }
-
-// dist/apps/views/actions.js
-var ACTION_CSS = `
-.actions button { padding:3px 8px; font-size:12px; margin-right:4px; }
-.actions { display:inline-flex; gap:4px; }
-/* The action column stays in view when a wide table scrolls sideways. */
-td.col-actions, th.col-actions { position:sticky; right:0; box-shadow:-1px 0 0 var(--line); }
-td.col-actions { background:var(--bg); } th.col-actions { z-index:2; }
-.actions button { margin-right:0; }
-.actions button.arm { background:var(--bad); color:var(--on-bad); border-color:var(--bad); }
-`;
-var ACTION_JS = `
-function wireActions(root, view, toolFor, argsFor, statusEl) {
-  root.querySelectorAll('button[data-action]').forEach((b) => {
-    b.onclick = async () => {
-      if (!b.classList.contains('arm')) {
-        root.querySelectorAll('button.arm').forEach((o) => { o.classList.remove('arm'); o.textContent = o.dataset.label; });
-        b.classList.add('arm'); b.textContent = 'Confirm ' + b.dataset.label.toLowerCase();
-        statusEl.textContent = 'Click again to ' + b.dataset.label.toLowerCase() + ' ' + b.dataset.name + '. Any other button cancels.'; return;
-      }
-      b.disabled = true; b.textContent = b.dataset.label + '\u2026';
-      const row = view.rows.find((r) => r.id === b.dataset.id);
-      try {
-        const out = await view.call(toolFor(b.dataset.action), { ...argsFor(row), confirm: true });
-        statusEl.innerHTML = '<span class="badge ok">' + esc(b.dataset.label) + ' accepted</span> ' + esc(row.name) + (out && out.note ? ' \xB7 ' + esc(out.note) : '') + ' \xB7 refresh in a minute to see the new state.';
-      } catch (e) {
-        statusEl.innerHTML = errorBox(e.message, b.dataset.label + ' was refused. Nothing was changed.');
-      }
-      b.disabled = false; b.classList.remove('arm'); b.textContent = b.dataset.label;
-    };
-  });
-}
-function actionButton(row, action, label) {
-  return '<button type="button" data-action="' + esc(action) + '" data-id="' + esc(row.id) + '" data-name="' + esc(row.name) + '" data-label="' + esc(label) + '" aria-label="' + esc(label + ' ' + row.name) + '">' + esc(label) + '</button>';
-}
-async function refresh(view, tool, statusEl) {
-  statusEl.textContent = 'Refreshing\u2026';
-  try { view.data = await view.call(tool, view.input); view.redraw(); } catch (e) { statusEl.innerHTML = errorBox(e.message, 'Refresh failed. The table shows the last result.'); }
-}
-`;
 
 // dist/apps/views/governance.js
 var MAX_GROUPS = 60;
@@ -67521,14 +67786,15 @@ function registerAppViews(server) {
   registerTenantView(server);
   registerServicesView(server);
   registerGovernanceView(server);
+  registerAccessView(server);
 }
 
 // dist/instructions.js
 var SERVER_INSTRUCTIONS = `Microsoft Azure and Entra ID. Tools come in four kinds, and annotations say which:
 - read: List_*, Get_* (except Get_Key_Vault_Secret), Query_*, Resource_*, ARM_GET, Graph_GET, Az_CLI, Az_CLI_Help, Status_*. Safe to call freely and in parallel.
-- write: Start_*, Create_*, Tag_Resource, Set_Key_Vault_Secret, and Get_Key_Vault_Secret (a credential read). They stay listed in read mode and refuse until AZURE_MODE=write; every call needs confirm: true.
+- write: Start_*, Create_* (Create_Role_Assignment for Owner, Contributor, User Access Administrator and other roles that can grant access counts as destructive), Tag_Resource, Set_Key_Vault_Secret, and Get_Key_Vault_Secret (a credential read). They stay listed in read mode and refuse until AZURE_MODE=write; every call needs confirm: true.
 - destructive: Stop_*, Restart_*, Resize_VM, Delete_*, and DELETE through ARM_Request / Graph_Request. They also need AZURE_ALLOW_DESTRUCTIVE=true.
-- interactive: View_* render an MCP Apps view (tenants, estate overview, virtual machines, web apps, costs, resource explorer, security, locks and deployments, Azure Services explorer). Buttons in a view call the same gated tools; every view has a tenant menu.
+- interactive: View_* render an MCP Apps view (tenants, estate overview, virtual machines, web apps, costs, resource explorer, security, locks and deployments, access (role assignments), Azure Services explorer). Buttons in a view call the same gated tools; every view has a tenant menu.
 - Microsoft's Azure MCP Server: the lower-case tools (storage, keyvault, aks, monitor, cosmos, sql, ...) are Microsoft's own, proxied one-to-one. In the default layout each takes { intent, command, parameters, learn }: call with learn=true first to see its commands and their parameters. Each call is gated by the command's tier, so read commands always work and writes need the same settings as above. Microsoft marks most of its changes (including VM and web app start/stop) destructive, and this server treats its reads of secrets, keys, app settings and App Configuration values as writes.
 - Overlap: where both exist, prefer the dedicated tool for lists, power operations and anything across tenants (Start_VM is a write; Microsoft's compute_vm_power-state is destructive), and use Microsoft's tool for depth inside one service (diagnostics, data-plane queries, deployments, Foundry, Advisor insights, Grafana dashboards). The azure://reference/api resource lists each dedicated tool's Microsoft equivalent.
 
@@ -69537,6 +69803,7 @@ function createServer(options = {}) {
   registerComputeTools(server);
   registerGovernanceTools(server);
   registerLockTools(server);
+  registerAccessTools(server);
   registerScopedTools(server);
   registerKeyVaultTools(server);
   registerGraphTools(server);

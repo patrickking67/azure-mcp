@@ -1,7 +1,8 @@
 // Lock scope and id checks: what reaches ARM is a lock path under a subscription, nothing else.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lockIdOk, lockScope } from "../dist/tools/locks.js";
+import { lockIdOk } from "../dist/tools/locks.js";
+import { armScope as lockScope } from "../dist/tools/shared.js";
 
 const SUB = "00000000-0000-0000-0000-000000000000";
 const VM = `/subscriptions/${SUB}/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm1`;

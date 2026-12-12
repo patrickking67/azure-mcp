@@ -11,6 +11,7 @@ import { authMode } from "./auth.js";
 import { ARM_BASE, textOf } from "./client.js";
 import { SERVER_INSTRUCTIONS } from "./instructions.js";
 import { registerSkills } from "./skills.js";
+import { registerAccessTools } from "./tools/access.js";
 import { registerCliTools } from "./tools/cli.js";
 import { registerComputeTools } from "./tools/compute.js";
 import { registerCoreTools } from "./tools/core.js";
@@ -57,6 +58,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerComputeTools(server);
   registerGovernanceTools(server);
   registerLockTools(server);
+  registerAccessTools(server);
   registerScopedTools(server);
   registerKeyVaultTools(server);
   registerGraphTools(server);

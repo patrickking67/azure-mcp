@@ -39,7 +39,7 @@ test("tool surface: titles, tiers, confirm on every write, views carry ui meta",
     if (write) assert.equal(t._meta?.["anthropic/requiresUserInteraction"], true, `${t.name} interaction meta`);
   }
   const views = tools.filter((t) => t.name.startsWith("View_"));
-  assert.equal(views.length, 9);
+  assert.equal(views.length, 10);
   for (const v of views) assert.match(v._meta.ui.resourceUri, /^ui:\/\/azure\//);
   const html = await c.readResource({ uri: "ui://azure/estate.html" });
   assert.equal(html.contents[0].mimeType, "text/html;profile=mcp-app");
@@ -71,6 +71,30 @@ test("skills: every skill is a prompt and a resource, and Get_Azure_Skill reads 
   const unknown = await call(c, "Get_Azure_Skill", { name: "../azure" });
   assert.equal(unknown.isError, true);
   await c.close();
+});
+
+test("role assignments: privileged grants need the destructive gate before any request", async () => {
+  const sub = "00000000-0000-0000-0000-000000000000";
+  const principal = "11111111-1111-1111-1111-111111111111";
+  const read = await connect();
+  const reader = await call(read, "Create_Role_Assignment", { subscription_id: sub, principal_id: principal, role: "Reader", confirm: true });
+  assert.match(text(reader), /AZURE_MODE=write/);
+  await read.close();
+  const write = await connect({ AZURE_MODE: "write" });
+  for (const role of ["Owner", "contributor", "User Access Administrator", "8e3af657-a8ff-443c-a75c-2fe8c4bcb635"]) {
+    const r = await call(write, "Create_Role_Assignment", { subscription_id: sub, principal_id: principal, role, confirm: true });
+    assert.equal(r.isError, true, role);
+    assert.match(text(r), /AZURE_ALLOW_DESTRUCTIVE=true/, role);
+  }
+  const badPrincipal = await call(write, "Create_Role_Assignment", { subscription_id: sub, principal_id: "someone@contoso.example", role: "Reader", confirm: true });
+  assert.equal(badPrincipal.isError, true);
+  const del = await call(write, "Delete_Role_Assignment", { assignment_id: `/subscriptions/${sub}/providers/Microsoft.Authorization/roleAssignments/${principal}`, confirm: true });
+  assert.match(text(del), /AZURE_ALLOW_DESTRUCTIVE=true/);
+  await write.close();
+  const open = await connect({ AZURE_MODE: "write", AZURE_ALLOW_DESTRUCTIVE: "true" });
+  const bad = await call(open, "Delete_Role_Assignment", { assignment_id: `/subscriptions/${sub}/providers/Microsoft.Authorization/roleDefinitions/${principal}`, confirm: true });
+  assert.match(text(bad), /assignment_id must be/);
+  await open.close();
 });
 
 test("lock tools: gated by tier, and ids and names are checked before any call", async () => {
