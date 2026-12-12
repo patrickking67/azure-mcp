@@ -46,16 +46,30 @@ test("tool surface: titles, tiers, confirm on every write, views carry ui meta",
   await c.close();
 });
 
-test("the Azure skill is served as a prompt and a resource", async () => {
+test("skills: every skill is a prompt and a resource, and Get_Azure_Skill reads only a skill's own files", async () => {
   const c = await connect();
   const { prompts } = await c.listPrompts();
-  assert.ok(prompts.some((p) => p.name === "azure"), "azure prompt listed");
+  assert.ok(prompts.length >= 29, `expected 29+ skill prompts, got ${prompts.length}`);
+  assert.ok(prompts.some((p) => p.name === "azure") && prompts.some((p) => p.name === "azure-diagnostics"));
   const prompt = await c.getPrompt({ name: "azure" });
-  const body = prompt.messages[0].content.text;
-  assert.match(body, /## Gates/);
-  assert.doesNotMatch(body, /^---/, "front matter is stripped");
+  assert.match(prompt.messages[0].content.text, /## Gates/);
+  assert.doesNotMatch(prompt.messages[0].content.text, /^---/, "front matter is stripped");
   const resource = await c.readResource({ uri: "azure://skills/azure/SKILL.md" });
   assert.match(resource.contents[0].text, /^---\nname: azure\n/);
+  const list = JSON.parse(text(await call(c, "List_Azure_Skills", { query: "cost" })));
+  assert.ok(list.skills.some((s) => s.name === "azure-cost"), "query finds azure-cost");
+  const skill = JSON.parse(text(await call(c, "Get_Azure_Skill", { name: "azure-diagnostics" })));
+  assert.match(skill.text, /^---\nname: azure-diagnostics/);
+  assert.ok(skill.other_files.length > 0);
+  const ref = await call(c, "Get_Azure_Skill", { name: "azure-diagnostics", path: skill.other_files.find((f) => f.endsWith(".md")) });
+  assert.equal(ref.isError, undefined, text(ref));
+  for (const path of ["../azure/SKILL.md", "/etc/passwd", "references/../../azure/SKILL.md", "SKILL.md/.."]) {
+    const r = await call(c, "Get_Azure_Skill", { name: "azure-diagnostics", path });
+    assert.equal(r.isError, true, path);
+    assert.match(text(r), /is not a file of skill/, path);
+  }
+  const unknown = await call(c, "Get_Azure_Skill", { name: "../azure" });
+  assert.equal(unknown.isError, true);
   await c.close();
 });
 

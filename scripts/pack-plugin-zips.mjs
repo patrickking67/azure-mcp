@@ -5,7 +5,8 @@
 //                    manifest with the OpenAI interface and the Azure icon), mcp.json, the bundled
 //                    server, skills/ and assets/ at the zip root. Unzip into ~/.codex/plugins/azure
 //                    and add it to ~/.agents/plugins/marketplace.json, or upload it to the plugin portal.
-//   azure-skill.zip  the Azure skill alone (azure/SKILL.md), for Claude's Skills upload.
+//   azure-skill.zip  this project's azure skill alone (azure/SKILL.md), for Claude's Skills upload, which
+//                    takes one skill per zip. Microsoft's skills ship in the plugin and the .mcpb.
 //
 // The bundle must be current (npm run plugin:build); this script checks it first so a stale
 // server is never zipped.
@@ -31,7 +32,7 @@ for (const key of ['composerIcon', 'logo']) {
 
 // What a portable plugin package holds. .claude-plugin/ stays out: Claude Code installs from the
 // marketplace in the repository, and the portal would otherwise convert it.
-const CODEX_ENTRIES = ['plugin.json', 'mcp.json', 'server', 'skills', 'assets'];
+const CODEX_ENTRIES = ['plugin.json', 'mcp.json', 'server', 'skills', 'vendor', 'assets'];
 
 function zipDir(from, entries, output) {
   rmSync(output, { force: true });

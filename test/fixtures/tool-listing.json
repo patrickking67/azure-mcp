@@ -7129,5 +7129,69 @@
       "idempotentHint": true,
       "openWorldHint": true
     }
+  },
+  {
+    "name": "List_Azure_Skills",
+    "title": "List Azure Skills",
+    "description": "List the Azure skills this server carries: step-by-step workflows for preparing, validating and deploying apps, diagnostics, cost, compliance, RBAC, quotas, AKS, storage, Foundry and more, each with when to use it. Call this at the start of a multi-step Azure task, pick the skill whose description matches, then read it with Get_Azure_Skill. Hosts that load plugin skills natively already have them.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "description": "Only skills whose name or description contains these words (case-insensitive).",
+          "type": "string",
+          "maxLength": 100
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "List Azure Skills",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "Get_Azure_Skill",
+    "title": "Get Azure Skill",
+    "description": "Read one Azure skill: its SKILL.md (default) with the list of its other files, or one of those files by path when the skill points at it. Follow the skill's steps with this server's tools. Microsoft's skills name tools as mcp_azure_mcp_<x> or azure__<x>; on this server that is the tool <x> (aks, monitor, quota, ...).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Skill name from List_Azure_Skills, e.g. azure-diagnostics."
+        },
+        "path": {
+          "description": "A file of the skill, e.g. references/azure-resource-graph.md. Omit for SKILL.md.",
+          "type": "string",
+          "maxLength": 300
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Get Azure Skill",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
   }
 ]

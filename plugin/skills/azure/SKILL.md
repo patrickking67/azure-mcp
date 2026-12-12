@@ -1,6 +1,6 @@
 ---
 name: azure
-description: Work with Microsoft Azure and Entra ID through the Azure MCP server. Use when asked about Azure subscriptions, tenants, resource groups, VMs, App Service, AKS, storage, networking, Key Vault, locks, deployments, costs, Advisor, Defender, Entra users and groups, Microsoft's Azure MCP Server tools, or any az CLI command.
+description: Operates Microsoft Azure and Entra ID through the Azure MCP server and routes to the right Azure workflow skill. Use for any Azure or Entra question or change (subscriptions, tenants, resource groups, VMs, App Service, AKS, storage, networking, Key Vault, RBAC and access, locks, deployments, costs, Advisor, Defender, users and groups, az CLI commands), and first in any multi-step Azure task.
 ---
 
 # Azure
@@ -14,9 +14,27 @@ The `azure` MCP server reads and operates Azure and Entra ID as one of several i
 - Pass `subscription_id` when the user names a subscription. `List_Subscriptions` shows what the identity can reach.
 - `Status_Server` explains the configuration without calling Azure. `Test_Connection` proves the identity works. Start there when anything fails with an auth error.
 
+## Use a workflow skill for multi-step work
+
+Microsoft's Azure skills ship with this server. For a task with several steps, run the matching one rather than improvising:
+
+| Task | Skill |
+| --- | --- |
+| Build or deploy an app to Azure | `azure-prepare`, then `azure-validate`, then `azure-deploy` |
+| Something is failing or slow | `azure-diagnostics` (`appinsights-instrumentation` to add telemetry) |
+| Cost, spend forecast, waste | `azure-cost` |
+| Compliance, security posture, best-practice review | `azure-compliance`, `azure-reliability` |
+| Access and roles | `azure-rbac`, `entra-app-registration` |
+| Quotas, regions, VM sizes | `azure-quotas`, `azure-compute` |
+| Find or diagram resources | `azure-resource-lookup`, `azure-resource-visualizer` |
+| AKS, storage, messaging, Kusto, AI, Foundry | `azure-kubernetes`, `azure-storage`, `azure-messaging`, `azure-kusto`, `azure-ai`, `microsoft-foundry` |
+| Migrate or upgrade | `azure-cloud-migrate`, `azure-upgrade` |
+
+Hosts with native skills load these directly. Elsewhere, `List_Azure_Skills` lists them and `Get_Azure_Skill` reads one, then its reference files only when the skill points at them. Microsoft's skills name tools as `mcp_azure_mcp_<x>` or `azure__<x>`; on this server that is the tool `<x>` (`aks`, `monitor`, `quota`, ...). Everything under "Gates" and "Before changing anything" below still applies while following them.
+
 ## Pick the tool
 
-1. A dedicated tool when one fits: `List_*`, `Get_*`, `Query_Costs`, `Resource_Graph_Query`, `Query_Log_Analytics`, `List_Entra_*`, `List_Resource_Locks`, `List_Deployments`. They are fast, paged and work across tenants.
+1. A dedicated tool when one fits: `List_*`, `Get_*`, `Query_Costs`, `Resource_Graph_Query`, `Query_Log_Analytics`, `List_Entra_*`, `List_Resource_Locks`, `List_Deployments`, `List_Role_Assignments`. They are fast, paged and work across tenants.
 2. `Resource_Graph_Query` (KQL) for questions across many resources: "every VM without a backup tag", "public IPs by region".
 3. `Az_CLI` for any other read. Pass the words after `az` as an array, for example `["network", "vnet", "peering", "list", "-g", "rg", "--vnet-name", "hub"]`. Run `Az_CLI_Help` first when unsure of arguments.
 4. Microsoft's tools (lower-case names: `storage`, `keyvault`, `aks`, `monitor`, `cosmos`, `sql`, ...) for depth inside one service: data-plane queries, diagnostics, Foundry, Grafana, deployments help. Call with `learn: true` first to see the commands and their parameters.

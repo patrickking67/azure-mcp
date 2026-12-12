@@ -19566,21 +19566,21 @@ function visit(schema, fnOrHandlers) {
     const h = fnOrHandlers[node2._zod.def.type];
     return h ? h(node2, rewritten) : node2;
   };
-  const cache = /* @__PURE__ */ new Map();
+  const cache2 = /* @__PURE__ */ new Map();
   function run(s) {
-    const cached3 = cache.get(s);
+    const cached3 = cache2.get(s);
     if (cached3 === RESOLVING) {
       return new $ZodLazy({
         type: "lazy",
-        getter: () => cache.get(s)
+        getter: () => cache2.get(s)
       });
     }
     if (cached3 !== void 0)
       return cached3;
-    cache.set(s, RESOLVING);
+    cache2.set(s, RESOLVING);
     const inner = mapInner(s);
     const mapped = fn(inner, inner !== s);
-    cache.set(s, mapped);
+    cache2.set(s, mapped);
     return mapped;
   }
   function mapInner(s) {
@@ -28648,41 +28648,41 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     schemelessOptions.skipEscape = true;
     return serialize(resolved, schemelessOptions);
   }
-  function resolveComponent(base, relative, options, skipNormalization) {
+  function resolveComponent(base, relative2, options, skipNormalization) {
     const target = {};
     if (!skipNormalization) {
       base = parse3(serialize(base, options), options);
-      relative = parse3(serialize(relative, options), options);
+      relative2 = parse3(serialize(relative2, options), options);
     }
     options = options || {};
-    if (!options.tolerant && relative.scheme) {
-      target.scheme = relative.scheme;
-      target.userinfo = relative.userinfo;
-      target.host = relative.host;
-      target.port = relative.port;
-      target.path = removeDotSegments(relative.path || "");
-      target.query = relative.query;
+    if (!options.tolerant && relative2.scheme) {
+      target.scheme = relative2.scheme;
+      target.userinfo = relative2.userinfo;
+      target.host = relative2.host;
+      target.port = relative2.port;
+      target.path = removeDotSegments(relative2.path || "");
+      target.query = relative2.query;
     } else {
-      if (relative.userinfo !== void 0 || relative.host !== void 0 || relative.port !== void 0) {
-        target.userinfo = relative.userinfo;
-        target.host = relative.host;
-        target.port = relative.port;
-        target.path = removeDotSegments(relative.path || "");
-        target.query = relative.query;
+      if (relative2.userinfo !== void 0 || relative2.host !== void 0 || relative2.port !== void 0) {
+        target.userinfo = relative2.userinfo;
+        target.host = relative2.host;
+        target.port = relative2.port;
+        target.path = removeDotSegments(relative2.path || "");
+        target.query = relative2.query;
       } else {
-        if (!relative.path) {
+        if (!relative2.path) {
           target.path = base.path;
-          if (relative.query !== void 0) target.query = relative.query;
+          if (relative2.query !== void 0) target.query = relative2.query;
           else target.query = base.query;
         } else {
-          if (relative.path[0] === "/") target.path = removeDotSegments(relative.path);
+          if (relative2.path[0] === "/") target.path = removeDotSegments(relative2.path);
           else {
-            if ((base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0) && !base.path) target.path = "/" + relative.path;
-            else if (!base.path) target.path = relative.path;
-            else target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative.path;
+            if ((base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0) && !base.path) target.path = "/" + relative2.path;
+            else if (!base.path) target.path = relative2.path;
+            else target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative2.path;
             target.path = removeDotSegments(target.path);
           }
-          target.query = relative.query;
+          target.query = relative2.query;
         }
         target.userinfo = base.userinfo;
         target.host = base.host;
@@ -28690,7 +28690,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       }
       target.scheme = base.scheme;
     }
-    target.fragment = relative.fragment;
+    target.fragment = relative2.fragment;
     return target;
   }
   function equal(uriA, uriB, options) {
@@ -35169,9 +35169,9 @@ function gateStatus() {
 var DEFAULT_MAX_REQUEST_BODY_SIZE = 4 * 1024 * 1024;
 
 // dist/server.js
-import { existsSync as existsSync4, readFileSync } from "node:fs";
-import { dirname as dirname3, join as join3 } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync as existsSync5, readFileSync as readFileSync2 } from "node:fs";
+import { dirname as dirname4, join as join4 } from "node:path";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // dist/schema.js
 function toolInputSchema(shape) {
@@ -67536,12 +67536,152 @@ Tenants: every tool takes an optional profile (a configured profile name or its 
 
 The Azure CLI is available one-to-one: Az_CLI runs any read-only az command, Az_CLI_Run runs anything else (classified per command: writes need write mode, deletes/stops/restarts need the destructive gate), and Az_CLI_Help shows a command's arguments. Prefer a dedicated tool when one exists; reach for Az_CLI for everything else rather than guessing ARM paths. Pass args as an array of words after "az". Commands that print tokens, change the CLI sign-in or config, open interactive sessions, or read or write local files are refused. Reads that return keys or connection strings count as writes.
 
-Before a change: read the target, check List_Resource_Locks (a lock makes it fail) and, for template-managed groups, List_Deployments; get the user's yes for that exact change. The azure prompt and the azure://skills/azure/SKILL.md resource hold the full routine.
+Before a change: read the target, check List_Resource_Locks (a lock makes it fail) and, for template-managed groups, List_Deployments; get the user's yes for that exact change. The azure skill holds the full routine.
+
+Skills: List_Azure_Skills lists 29 workflow skills (this server's azure skill plus Microsoft's Azure skills: prepare, validate, deploy, diagnostics, cost, compliance, RBAC, quotas, AKS, Foundry and more). For a multi-step Azure task, pick the one whose description matches and read it with Get_Azure_Skill, then its reference files only when it points at them. Microsoft's skills name tools as mcp_azure_mcp_<x> or azure__<x>; here that is the tool <x>. Each skill is also a prompt.
 
 Subscriptions: tools take an optional subscription_id; otherwise the configured default or the az default is used. List_Subscriptions shows what the identity can reach. Status_Server explains the configuration and auth mode without calling Azure; Status_Gate explains a write refusal; Test_Connection proves the identity works.`;
 
+// dist/skills.js
+import { existsSync as existsSync3, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname as dirname3, join as join3, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+var MAX_FILE_BYTES = 2e5;
+var TEXT_FILE = /\.(md|txt|json|ya?ml|bicep|bicepparam|tf|tfvars|sh|ps1|psm1|py|js|mjs|ts|cs|kql|sql|toml|xml|http|env\.example|gitignore)$/i;
+var moduleDir = dirname3(fileURLToPath(import.meta.url));
+function skillsRoot() {
+  return [join3(moduleDir, "..", "skills"), join3(moduleDir, "..", "plugin", "skills")].find((p) => existsSync3(join3(p, "azure", "SKILL.md")));
+}
+function listFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    if (e.name === ".DS_Store")
+      return [];
+    const full = join3(dir, e.name);
+    return e.isDirectory() ? listFiles(full) : [full];
+  });
+}
+function parseFrontMatter(text) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n*/.exec(text);
+  if (!m?.[1])
+    return { body: text };
+  const out = { body: text.slice(m[0].length) };
+  for (const key of ["name", "description"]) {
+    const line = new RegExp(`^${key}:\\s*(.*)$`, "m").exec(m[1]);
+    if (!line?.[1])
+      continue;
+    let v = line[1].trim();
+    if (v.startsWith('"') && v.endsWith('"') || v.startsWith("'") && v.endsWith("'"))
+      v = v.slice(1, -1).replace(/\\"/g, '"');
+    out[key] = v;
+  }
+  return out;
+}
+var cache;
+function loadSkills() {
+  if (cache)
+    return cache;
+  const root = skillsRoot();
+  if (!root)
+    return cache = [];
+  let vendor = {};
+  for (const lock of [join3(root, "..", "vendor", "azure-skills.json")]) {
+    if (existsSync3(lock))
+      vendor = JSON.parse(readFileSync(lock, "utf8"));
+  }
+  const vendored = new Set(vendor.skills ?? []);
+  const skills = [];
+  for (const name of readdirSync(root)) {
+    const dir = join3(root, name);
+    const file2 = join3(dir, "SKILL.md");
+    if (!statSync(dir).isDirectory() || !existsSync3(file2))
+      continue;
+    const fm = parseFrontMatter(readFileSync(file2, "utf8"));
+    if (fm.name !== name || !fm.description)
+      continue;
+    skills.push({
+      name,
+      description: fm.description,
+      source: vendored.has(name) ? `Microsoft azure-skills ${vendor.version ?? ""}`.trim() : "azure-mcp",
+      dir,
+      files: listFiles(dir).map((f) => relative(dir, f).split(sep).join("/")).sort()
+    });
+  }
+  skills.sort((a, b) => (a.source === "azure-mcp" ? -1 : 0) - (b.source === "azure-mcp" ? -1 : 0) || a.name.localeCompare(b.name));
+  return cache = skills;
+}
+function findSkill(name) {
+  const skill = loadSkills().find((s) => s.name === name);
+  if (!skill)
+    throw new Error(`No skill named "${name}". List_Azure_Skills lists them.`);
+  return skill;
+}
+function readSkillFile(name, path = "SKILL.md") {
+  const skill = findSkill(name);
+  const wanted = path.replace(/^\.\//, "");
+  if (!skill.files.includes(wanted))
+    throw new Error(`"${path}" is not a file of skill ${name}. Its files: ${skill.files.slice(0, 60).join(", ")}${skill.files.length > 60 ? ", \u2026" : ""}`);
+  if (!TEXT_FILE.test(wanted) && !wanted.endsWith("/SKILL.md"))
+    throw new Error(`"${path}" is not a text file this tool returns.`);
+  const buf = readFileSync(join3(skill.dir, ...wanted.split("/")));
+  if (buf.length > MAX_FILE_BYTES)
+    throw new Error(`"${path}" is ${buf.length} bytes, over the ${MAX_FILE_BYTES}-byte limit.`);
+  return { text: buf.toString("utf8").replace(/\r\n/g, "\n"), bytes: buf.length };
+}
+function promptText(skill) {
+  const body = parseFrontMatter(readSkillFile(skill.name).text).body.trim();
+  const refs = skill.files.filter((f) => f !== "SKILL.md");
+  return refs.length ? `${body}
+
+---
+This skill's other files (${refs.length}) are read with Get_Azure_Skill { "name": "${skill.name}", "path": "<file>" } when the steps above point at them.` : body;
+}
+function registerSkills(server) {
+  const skills = loadSkills();
+  if (skills.length === 0)
+    return;
+  defineTool(server, {
+    name: "List_Azure_Skills",
+    title: "List Azure Skills",
+    description: "List the Azure skills this server carries: step-by-step workflows for preparing, validating and deploying apps, diagnostics, cost, compliance, RBAC, quotas, AKS, storage, Foundry and more, each with when to use it. Call this at the start of a multi-step Azure task, pick the skill whose description matches, then read it with Get_Azure_Skill. Hosts that load plugin skills natively already have them.",
+    tier: "read",
+    inputSchema: {
+      query: external_exports.string().max(100).optional().describe("Only skills whose name or description contains these words (case-insensitive).")
+    },
+    handler: ({ query }) => {
+      const words = (query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+      const shown = skills.filter((s) => words.every((w) => `${s.name} ${s.description}`.toLowerCase().includes(w)));
+      return Promise.resolve(formatResult({ count: shown.length, of: skills.length, skills: shown.map((s) => ({ name: s.name, description: s.description, source: s.source, files: s.files.length })) }));
+    }
+  });
+  defineTool(server, {
+    name: "Get_Azure_Skill",
+    title: "Get Azure Skill",
+    description: "Read one Azure skill: its SKILL.md (default) with the list of its other files, or one of those files by path when the skill points at it. Follow the skill's steps with this server's tools. Microsoft's skills name tools as mcp_azure_mcp_<x> or azure__<x>; on this server that is the tool <x> (aks, monitor, quota, ...).",
+    tier: "read",
+    inputSchema: {
+      name: external_exports.string().max(64).describe("Skill name from List_Azure_Skills, e.g. azure-diagnostics."),
+      path: external_exports.string().max(300).optional().describe("A file of the skill, e.g. references/azure-resource-graph.md. Omit for SKILL.md.")
+    },
+    handler: ({ name, path }) => {
+      const skill = findSkill(name);
+      const { text } = readSkillFile(name, path);
+      const main2 = !path || path.replace(/^\.\//, "") === "SKILL.md";
+      return Promise.resolve(formatResult({ name, source: skill.source, path: path ?? "SKILL.md", text, ...main2 ? { other_files: skill.files.filter((f) => f !== "SKILL.md") } : {} }));
+    }
+  });
+  for (const skill of skills) {
+    const uri = `azure://skills/${skill.name}/SKILL.md`;
+    server.registerResource(skill.name, uri, { title: skill.name, description: skill.description, mimeType: "text/markdown" }, (u) => ({
+      contents: [{ uri: u.href, mimeType: "text/markdown", text: readSkillFile(skill.name).text }]
+    }));
+    server.registerPrompt(skill.name, { title: skill.name, description: skill.description }, () => ({
+      messages: [{ role: "user", content: { type: "text", text: promptText(skill) } }]
+    }));
+  }
+}
+
 // dist/cli-policy.js
-import { existsSync as existsSync3 } from "node:fs";
+import { existsSync as existsSync4 } from "node:fs";
 import { resolve } from "node:path";
 var BLOCKED_PREFIXES = [
   ["login", "changes the CLI sign-in"],
@@ -67699,7 +67839,7 @@ function localPathArgument(args) {
       return value;
     if (/[./\\]/.test(value) && value.length < 1024) {
       try {
-        if (existsSync3(resolve(cliSandboxDir(), value)))
+        if (existsSync4(resolve(cliSandboxDir(), value)))
           return value;
       } catch {
       }
@@ -69382,13 +69522,9 @@ function registerScopedTools(server) {
 var LOGO_FILE = "azure-512.png";
 var LOGO_MIME_TYPE = "image/png";
 var LOGO_URI = "azure://assets/logo.png";
-var moduleDir = dirname3(fileURLToPath(import.meta.url));
-var logoPath = join3(moduleDir, "..", "assets", LOGO_FILE);
-var logoBase64 = existsSync4(logoPath) ? readFileSync(logoPath).toString("base64") : void 0;
-var SKILL_URI = "azure://skills/azure/SKILL.md";
-var skillPath = [join3(moduleDir, "..", "skills", "azure", "SKILL.md"), join3(moduleDir, "..", "plugin", "skills", "azure", "SKILL.md")].find((p) => existsSync4(p));
-var skillText = skillPath ? readFileSync(skillPath, "utf8") : void 0;
-var skillBody = skillText?.replace(/^---\n[\s\S]*?\n---\n+/, "");
+var moduleDir2 = dirname4(fileURLToPath2(import.meta.url));
+var logoPath = join4(moduleDir2, "..", "assets", LOGO_FILE);
+var logoBase64 = existsSync5(logoPath) ? readFileSync2(logoPath).toString("base64") : void 0;
 function createServer(options = {}) {
   const server = new McpServer({
     name: SERVER_NAME,
@@ -69417,10 +69553,7 @@ function createServer(options = {}) {
   if (logoBase64) {
     server.registerResource("azure_logo", LOGO_URI, { title: "Azure Logo", description: "Microsoft Azure logo packaged with the MCP server.", mimeType: LOGO_MIME_TYPE }, (uri) => ({ contents: [{ uri: uri.href, mimeType: LOGO_MIME_TYPE, blob: logoBase64 }] }));
   }
-  if (skillText && skillBody) {
-    server.registerResource("azure_skill", SKILL_URI, { title: "Azure Skill", description: "How to choose between the Azure tools, the write gates, tenants and the safe order for changes.", mimeType: "text/markdown" }, (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: skillText }] }));
-    server.registerPrompt("azure", { title: "Azure", description: "Load the Azure skill: which tool to use, the write gates, tenant profiles and how to make a change safely." }, () => ({ messages: [{ role: "user", content: { type: "text", text: skillBody } }] }));
-  }
+  registerSkills(server);
   server.registerResource("api_reference", "azure://reference/api", { title: "Azure API Reference", description: "Every tool with its tier, HTTP method, path template, api-version and Azure CLI equivalent.", mimeType: "application/json" }, (uri) => ({
     contents: [
       {

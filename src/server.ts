@@ -10,6 +10,7 @@ import { registerAppViews } from "./apps/index.js";
 import { authMode } from "./auth.js";
 import { ARM_BASE, textOf } from "./client.js";
 import { SERVER_INSTRUCTIONS } from "./instructions.js";
+import { registerSkills } from "./skills.js";
 import { registerCliTools } from "./tools/cli.js";
 import { registerComputeTools } from "./tools/compute.js";
 import { registerCoreTools } from "./tools/core.js";
@@ -34,14 +35,6 @@ const moduleDir = dirname(fileURLToPath(import.meta.url));
 const logoPath = join(moduleDir, "..", "assets", LOGO_FILE);
 const logoBase64 = existsSync(logoPath) ? readFileSync(logoPath).toString("base64") : undefined;
 
-// The Azure skill (plugin/skills/azure/SKILL.md) ships next to the server in every package: the plugin
-// bundle reads it from ../skills, dist/ and the .mcpb from ../plugin/skills. It is served as a prompt
-// and a resource so clients without plugin skills (Claude Desktop, other MCP hosts) still get it.
-const SKILL_URI = "azure://skills/azure/SKILL.md";
-const skillPath = [join(moduleDir, "..", "skills", "azure", "SKILL.md"), join(moduleDir, "..", "plugin", "skills", "azure", "SKILL.md")].find((p) => existsSync(p));
-const skillText = skillPath ? readFileSync(skillPath, "utf8") : undefined;
-/** The skill body without its YAML front matter. */
-const skillBody = skillText?.replace(/^---\n[\s\S]*?\n---\n+/, "");
 
 export type ServerOptions = {
   /** Proxy Microsoft's Azure MCP Server tools (stdio only: they run as the local tenant profiles). */
@@ -86,19 +79,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     );
   }
 
-  if (skillText && skillBody) {
-    server.registerResource(
-      "azure_skill",
-      SKILL_URI,
-      { title: "Azure Skill", description: "How to choose between the Azure tools, the write gates, tenants and the safe order for changes.", mimeType: "text/markdown" },
-      (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: skillText }] }),
-    );
-    server.registerPrompt(
-      "azure",
-      { title: "Azure", description: "Load the Azure skill: which tool to use, the write gates, tenant profiles and how to make a change safely." },
-      () => ({ messages: [{ role: "user", content: { type: "text", text: skillBody } }] }),
-    );
-  }
+  registerSkills(server);
 
   server.registerResource(
     "api_reference",
