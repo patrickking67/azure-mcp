@@ -4,7 +4,7 @@ Guide for coding agents working on this repository. Humans: start with [README.m
 
 ## What this is
 
-A TypeScript MCP server for Microsoft Azure and Entra ID (server name "Azure"). 105 own tools plus every tool of Microsoft's Azure MCP Server (`@azure/mcp`, pinned, proxied one-to-one on stdio: 74 in its default namespace layout, 575 commands). Read tools, write tools behind `AZURE_MODE=write`, destructive tools also behind `AZURE_ALLOW_DESTRUCTIVE=true`, eight MCP Apps views, the Azure CLI one-to-one through a per-command policy classifier, and named tenant profiles (service principals per tenant plus the az login) selected per call with `profile`. Two transports: stdio (`dist/index.js`) and Streamable HTTP behind Entra ID (`dist/remote.js`).
+A TypeScript MCP server for Microsoft Azure and Entra ID (server name "Azure"). 115 own tools plus every tool of Microsoft's Azure MCP Server (`@azure/mcp`, pinned, proxied one-to-one on stdio: 74 in its default namespace layout, 578 commands). Read tools, write tools behind `AZURE_MODE=write`, destructive tools also behind `AZURE_ALLOW_DESTRUCTIVE=true`, ten MCP Apps views, 29 agent skills (this project's `azure` skill plus Microsoft's vendored Azure skills, served as prompts, resources and `List_Azure_Skills`/`Get_Azure_Skill`, and bundled in every package), the Azure CLI one-to-one through a per-command policy classifier, and named tenant profiles (service principals per tenant plus the az login) selected per call with `profile`. Two transports: stdio (`dist/index.js`) and Streamable HTTP behind Entra ID (`dist/remote.js`).
 
 Security is the point of the project. The gates and the CLI classifier must never get weaker.
 
@@ -27,17 +27,20 @@ Security is the point of the project. The gates and the CLI classifier must neve
 | `src/az.ts` | finds and runs `az` (argv only, empty sandbox cwd) |
 | `src/tools/define.ts` | `defineTool`: every tool registers here, so tier, gate and confirm cannot be skipped |
 | `src/schema.ts` | wraps a tool's zod shape for the SDK and keeps the advertised JSON Schema on draft-07, so the tool listing does not move with the SDK |
-| `src/tools/*.ts` | the tools, by area; `cli.ts` is `Az_CLI`, `Az_CLI_Run`, `Az_CLI_Help` |
+| `src/tools/*.ts` | the tools, by area; `cli.ts` is `Az_CLI`, `Az_CLI_Run`, `Az_CLI_Help`; `locks.ts` is locks and deployments; `access.ts` is role assignments |
+| `src/skills.ts` | finds `plugin/skills` next to the server and serves every skill as tools, prompts and resources; reads only files listed at start-up |
 | `src/apps/` | MCP Apps views: `shell.ts` (shared HTML, CSS, table, boot, tenant bar), `views/*.ts` |
 | `src/profiles.ts` | tenant profiles from settings slots or `AZURE_TENANT_PROFILES`; `withProfile`/`currentProfile`; `describeProfiles` is the only user-facing form (no secrets) |
 | `src/upstream/` | Microsoft's Azure MCP Server: `register.ts` (proxy tools, per-command gate, sensitive reads), `overlap.ts` (own tool to Microsoft command map), `runner.ts` (one azmcp per profile), `rpc.ts` (raw JSON-RPC client), `generated/catalog.json` (snapshot from `npm run upstream:sync`) |
 | `src/apps/generated/runtime.ts` | inlined ext-apps browser runtime (generated) |
 | `src/auth.ts`, `src/entra.ts`, `src/client.ts` | tokens, Entra validation, ARM/Graph/Key Vault/Log Analytics clients |
-| `test/` | `cli-policy.test.mjs` (classifier), `upstream.test.mjs` (overlap map, service ownership, sensitive reads), `smoke.test.mjs` (stdio + fake az), `tool-listing.test.mjs` (full `tools/list` snapshot), `remote.test.mjs`, `az.test.mjs`, `client.test.mjs` |
+| `test/` | `cli-policy.test.mjs` (classifier), `upstream.test.mjs` (overlap map, service ownership, sensitive reads), `smoke.test.mjs` (stdio + fake az), `tool-listing.test.mjs` (full `tools/list` snapshot), `remote.test.mjs`, `az.test.mjs`, `client.test.mjs`, `locks.test.mjs`, `access.test.mjs` |
 | `test/fixtures/tool-listing.json` | the pinned tool listing; rewrite on purpose with `UPDATE_TOOL_LISTING=1 node --test test/tool-listing.test.mjs` |
 | `test/fixtures/fake-az.mjs` | stands in for `az`; echoes argv as JSON |
-| `plugin/` | Claude Code / Codex plugin; `plugin/server/azure-mcp.mjs` is a committed esbuild bundle |
-| `manifest.json` | `.mcpb` manifest; its tool list is synced from the server |
+| `plugin/` | Claude Code / Codex plugin; `plugin/server/azure-mcp.mjs` is a committed esbuild bundle; `plugin/plugin.json` carries the Codex listing and icon under `extensions.com.openai` |
+| `plugin/skills/azure/SKILL.md` | this project's skill: one source for the plugins, the server's `azure` prompt and resource, and `manifest.json` `prompts` |
+| `plugin/skills/<other>/`, `plugin/vendor/` | Microsoft's Azure skills, vendored verbatim by `npm run skills:vendor`; the lock file holds the version and per-file hashes |
+| `manifest.json` | `.mcpb` manifest; its tool list and prompts are synced from the server |
 | `infra/`, `Dockerfile`, `scripts/deploy-azure.sh`, `scripts/entra-setup.sh` | remote deployment |
 
 ## Commands
@@ -52,9 +55,13 @@ npm run lint           # eslint .
 npm test               # build, plugin bundle check, all tests
 npm run build          # tsc to dist/
 npm run plugin:build   # rebuild plugin/server/azure-mcp.mjs; required after any src/ change
-npm run manifest       # rewrite manifest.json tools after adding or renaming a tool
+npm run manifest       # rewrite manifest.json tools and prompts after adding or renaming a tool or editing the skill
+npm run skills:vendor -- <azure-skills checkout>  # refresh Microsoft's skills (then npm run manifest)
+npm run skills:check   # skills valid, vendored copy unmodified
 npm run upstream:sync  # re-snapshot Microsoft's tool catalog after changing the pinned @azure/mcp version
 npm run mcpb:pack      # build, sync manifest, validate, write azure.mcpb (gitignored)
+npm run plugin:zips    # azure-codex.zip and azure-skill.zip (gitignored)
+npm run release:pack   # all three release downloads
 npm run apps:runtime   # re-inline the ext-apps runtime after upgrading @modelcontextprotocol/ext-apps
 npm start              # stdio server from dist/
 ```
@@ -66,7 +73,7 @@ Local HTTP: `.claude/launch.json` starts `dist/remote.js` on port 4107 with plac
 ## Rules
 
 - Never run anything against a real Azure subscription or tenant. Tests use `AZ_PATH=test/fixtures/fake-az.mjs` and never sign in. If you need to see how `az` parses something, use a throwaway `AZURE_CONFIG_DIR` with no sign-in.
-- Any change to `src/cli-policy.ts`, `src/gate.ts`, `src/tools/define.ts` or `src/tools/cli.ts` needs a test that fails without it. Cover case, abbreviations, repeated flags, quoting, global options between command words, `@file` and path values, and commands that print tokens or keys.
+- Any change to `src/cli-policy.ts`, `src/gate.ts`, `src/tools/define.ts`, `src/tools/cli.ts`, `src/tools/access.ts` (privileged-role policy) or `src/skills.ts` (file access) needs a test that fails without it. Cover case, abbreviations, repeated flags, quoting, global options between command words, `@file` and path values, and commands that print tokens or keys.
 - The classifier fails closed: when unsure, classify higher or block. Never move a command to a lower tier to make it convenient.
 - Classify exactly the argv that will run, including anything the server appends.
 - New tools go through `defineTool` (or `registerView` for views) and carry their `az` equivalent.
@@ -77,6 +84,8 @@ Local HTTP: `.claude/launch.json` starts `dist/remote.js` on port 4107 with plac
 
 ## Do not touch
 
+- Vendored skills in `plugin/skills/` (everything but `azure/`) and `plugin/vendor/`: change them upstream and run `npm run skills:vendor`.
+
 - `src/apps/generated/` and `plugin/server/azure-mcp.mjs` by hand: regenerate them.
 - `package-lock.json` except through npm.
 - `infra/main.bicepparam` and `.env*` (gitignored, may hold real ids).
@@ -85,10 +94,10 @@ Local HTTP: `.claude/launch.json` starts `dist/remote.js` on port 4107 with plac
 ## Shipping
 
 1. Branch from `main` (`feat/`, `fix/`, `docs/`, `chore/`).
-2. Change, add tests, `npm run plugin:build`, `npm run manifest` if the tool list changed.
+2. Change, add tests, `npm run plugin:build`, `npm run manifest` if the tool list or the skill changed.
 3. `npm run check`. Update `CHANGELOG.md` under `[Unreleased]`.
 4. Push and open a PR against `main`. CI runs `npm run check` on Node 22, 24 and 26.
-5. Releases: bump the version in `package.json`, `manifest.json`, `src/version.ts`, `plugin/plugin.json`, `plugin/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, rebuild the plugin, move `[Unreleased]` to the new version in `CHANGELOG.md`, tag `vX.Y.Z`, attach `azure.mcpb` from `npm run mcpb:pack`. Only when the owner asks.
+5. Releases: bump the version in `package.json`, `manifest.json`, `src/version.ts`, `plugin/plugin.json`, `plugin/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, rebuild the plugin, move `[Unreleased]` to the new version in `CHANGELOG.md`, tag `vX.Y.Z`, attach `azure.mcpb`, `azure-codex.zip` and `azure-skill.zip` from `npm run release:pack`. Only when the owner asks.
 
 ## Definition of done
 

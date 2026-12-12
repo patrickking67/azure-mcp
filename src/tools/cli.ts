@@ -17,7 +17,7 @@ import { AZ_LABEL, azRun, cliSandboxDir, useIsolatedCliConfig } from "../az.js";
 import { authMode, MANAGED_IDENTITY_CLIENT_ID, USE_MANAGED_IDENTITY } from "../auth.js";
 import { currentProfile } from "../profiles.js";
 import { classify, hasFlag, splitCommand, type Classification } from "../cli-policy.js";
-import { formatResult, type JsonValue } from "../client.js";
+import { formatResult, type JsonValue, retryDelayMs } from "../client.js";
 import { envValue } from "../env.js";
 import { defineTool } from "./define.js";
 
@@ -100,6 +100,8 @@ function classifyInput(input: CommandArgs): Classification {
   return classify(fullArgv(input));
 }
 
+const CLI_EDGE_BLOCK = /JSON is invalid: Expecting value: line 1 column 1|The request is blocked/;
+
 async function execute(tool: string, input: CommandArgs, check: (c: Classification) => void) {
   const argv = argvOf(input);
   const full = fullArgv(input);
@@ -107,7 +109,16 @@ async function execute(tool: string, input: CommandArgs, check: (c: Classificati
   if (classification.blocked) throw new Error(`${tool} refused: ${classification.blocked}. Nothing was run.`);
   check(classification);
   const configDir = await ensureCliSession();
-  const run = await azRun(full, { timeoutMs: (input.timeout_seconds ?? 120) * 1000, cwd: cliSandboxDir(), configDir });
+  let run = await azRun(full, { timeoutMs: (input.timeout_seconds ?? 120) * 1000, cwd: cliSandboxDir(), configDir });
+  // The CLI reports Azure's HTML edge block ("The request is blocked.") as "JSON is invalid". Nothing reached
+  // the service, so a read is safe to run again; writes are reported, not re-run, because an earlier step of a
+  // multi-call CLI command may already have succeeded.
+  let edgeRetries = 0;
+  while (classification.tier === "read" && run.exitCode !== 0 && !run.timedOut && CLI_EDGE_BLOCK.test(run.stderr) && edgeRetries < 4) {
+    edgeRetries += 1;
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs(edgeRetries, null)));
+    run = await azRun(full, { timeoutMs: (input.timeout_seconds ?? 120) * 1000, cwd: cliSandboxDir(), configDir });
+  }
   let output: JsonValue = run.stdout;
   const trimmed = run.stdout.trim();
   if (trimmed && /^[[{"]|^(true|false|null|-?\d)/.test(trimmed)) {
@@ -128,6 +139,10 @@ async function execute(tool: string, input: CommandArgs, check: (c: Classificati
     output_truncated: run.truncated,
     output,
     stderr: stderr ? stderr.slice(-4000) : null,
+    ...(edgeRetries ? { edge_retries: edgeRetries } : {}),
+    ...(run.exitCode !== 0 && CLI_EDGE_BLOCK.test(run.stderr)
+      ? { hint: "Azure's front door returned an HTML block page, which the CLI reports as invalid JSON. It is intermittent; the dedicated tools retry it automatically. For a write, check whether it took effect before running it again." }
+      : {}),
   };
   const result = formatResult(body);
   if (run.exitCode !== 0 || run.timedOut) return { ...result, isError: true };

@@ -39,11 +39,101 @@ test("tool surface: titles, tiers, confirm on every write, views carry ui meta",
     if (write) assert.equal(t._meta?.["anthropic/requiresUserInteraction"], true, `${t.name} interaction meta`);
   }
   const views = tools.filter((t) => t.name.startsWith("View_"));
-  assert.equal(views.length, 8);
+  assert.equal(views.length, 10);
   for (const v of views) assert.match(v._meta.ui.resourceUri, /^ui:\/\/azure\//);
   const html = await c.readResource({ uri: "ui://azure/estate.html" });
   assert.equal(html.contents[0].mimeType, "text/html;profile=mcp-app");
+  // Every view's script must parse: an escape that collapses inside a TS template string breaks it silently.
+  for (const v of views) {
+    const page = (await c.readResource({ uri: v._meta.ui.resourceUri })).contents[0].text;
+    const script = page.slice(page.indexOf('<script type="module">') + 22, page.lastIndexOf("</script>"));
+    assert.doesNotThrow(() => new Function(`return async () => {${script}}`), `${v.name} script parses`);
+  }
   await c.close();
+});
+
+test("skills: every skill is a prompt and a resource, and Get_Azure_Skill reads only a skill's own files", async () => {
+  const c = await connect();
+  const { prompts } = await c.listPrompts();
+  assert.ok(prompts.length >= 29, `expected 29+ skill prompts, got ${prompts.length}`);
+  assert.ok(prompts.some((p) => p.name === "azure") && prompts.some((p) => p.name === "azure-diagnostics"));
+  const prompt = await c.getPrompt({ name: "azure" });
+  assert.match(prompt.messages[0].content.text, /## Gates/);
+  assert.doesNotMatch(prompt.messages[0].content.text, /^---/, "front matter is stripped");
+  const resource = await c.readResource({ uri: "azure://skills/azure/SKILL.md" });
+  assert.match(resource.contents[0].text, /^---\nname: azure\n/);
+  const list = JSON.parse(text(await call(c, "List_Azure_Skills", { query: "cost" })));
+  assert.ok(list.skills.some((s) => s.name === "azure-cost"), "query finds azure-cost");
+  const skill = JSON.parse(text(await call(c, "Get_Azure_Skill", { name: "azure-diagnostics" })));
+  assert.match(skill.text, /^---\nname: azure-diagnostics/);
+  assert.ok(skill.other_files.length > 0);
+  const ref = await call(c, "Get_Azure_Skill", { name: "azure-diagnostics", path: skill.other_files.find((f) => f.endsWith(".md")) });
+  assert.equal(ref.isError, undefined, text(ref));
+  for (const path of ["../azure/SKILL.md", "/etc/passwd", "references/../../azure/SKILL.md", "SKILL.md/.."]) {
+    const r = await call(c, "Get_Azure_Skill", { name: "azure-diagnostics", path });
+    assert.equal(r.isError, true, path);
+    assert.match(text(r), /is not a file of skill/, path);
+  }
+  const unknown = await call(c, "Get_Azure_Skill", { name: "../azure" });
+  assert.equal(unknown.isError, true);
+  await c.close();
+});
+
+test("role assignments: privileged grants need the destructive gate before any request", async () => {
+  const sub = "00000000-0000-0000-0000-000000000000";
+  const principal = "11111111-1111-1111-1111-111111111111";
+  const read = await connect();
+  const reader = await call(read, "Create_Role_Assignment", { subscription_id: sub, principal_id: principal, role: "Reader", confirm: true });
+  assert.match(text(reader), /AZURE_MODE=write/);
+  await read.close();
+  const write = await connect({ AZURE_MODE: "write" });
+  for (const role of ["Owner", "contributor", "User Access Administrator", "8e3af657-a8ff-443c-a75c-2fe8c4bcb635"]) {
+    const r = await call(write, "Create_Role_Assignment", { subscription_id: sub, principal_id: principal, role, confirm: true });
+    assert.equal(r.isError, true, role);
+    assert.match(text(r), /AZURE_ALLOW_DESTRUCTIVE=true/, role);
+  }
+  const badPrincipal = await call(write, "Create_Role_Assignment", { subscription_id: sub, principal_id: "someone@contoso.example", role: "Reader", confirm: true });
+  assert.equal(badPrincipal.isError, true);
+  const del = await call(write, "Delete_Role_Assignment", { assignment_id: `/subscriptions/${sub}/providers/Microsoft.Authorization/roleAssignments/${principal}`, confirm: true });
+  assert.match(text(del), /AZURE_ALLOW_DESTRUCTIVE=true/);
+  await write.close();
+  const open = await connect({ AZURE_MODE: "write", AZURE_ALLOW_DESTRUCTIVE: "true" });
+  const bad = await call(open, "Delete_Role_Assignment", { assignment_id: `/subscriptions/${sub}/providers/Microsoft.Authorization/roleDefinitions/${principal}`, confirm: true });
+  assert.match(text(bad), /assignment_id must be/);
+  await open.close();
+});
+
+test("lock tools: gated by tier, and ids and names are checked before any call", async () => {
+  const lockId = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Authorization/locks/keep";
+  const read = await connect();
+  const create = await call(read, "Create_Resource_Lock", { name: "keep", level: "CanNotDelete", resource_group: "rg", confirm: true });
+  assert.equal(create.isError, true);
+  assert.match(text(create), /AZURE_MODE=write/);
+  await read.close();
+  const write = await connect({ AZURE_MODE: "write" });
+  const del = await call(write, "Delete_Resource_Lock", { lock_id: lockId, confirm: true });
+  assert.equal(del.isError, true);
+  assert.match(text(del), /AZURE_ALLOW_DESTRUCTIVE=true/);
+  for (const name of ["a/b", "a?b", "a#b", "a.b", " lead", ""]) {
+    const r = await call(write, "Create_Resource_Lock", { name, level: "ReadOnly", subscription_id: "00000000-0000-0000-0000-000000000000", confirm: true });
+    assert.equal(r.isError, true, `name ${JSON.stringify(name)}`);
+  }
+  const both = await call(write, "Create_Resource_Lock", { name: "keep", level: "ReadOnly", subscription_id: "00000000-0000-0000-0000-000000000000", resource_group: "rg", resource_id: lockId, confirm: true });
+  assert.match(text(both), /not both/);
+  await write.close();
+  const open = await connect({ AZURE_MODE: "write", AZURE_ALLOW_DESTRUCTIVE: "true" });
+  for (const bad of [
+    "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg",
+    "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/../../providers/Microsoft.Authorization/locks/keep",
+    `${lockId}?api-version=1`,
+    `${lockId}/extra`,
+    "https://management.azure.com" + lockId,
+  ]) {
+    const r = await call(open, "Delete_Resource_Lock", { lock_id: bad, confirm: true });
+    assert.equal(r.isError, true, bad);
+    assert.match(text(r), /lock_id must be/, bad);
+  }
+  await open.close();
 });
 
 test("read mode refuses writes and destructive calls", async () => {

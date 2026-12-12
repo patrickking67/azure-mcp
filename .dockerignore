@@ -7,3 +7,6 @@ dist
 .env.*
 test
 docs
+*.zip
+azure-skills-main
+plugin/server

@@ -10,6 +10,8 @@ import { registerAppViews } from "./apps/index.js";
 import { authMode } from "./auth.js";
 import { ARM_BASE, textOf } from "./client.js";
 import { SERVER_INSTRUCTIONS } from "./instructions.js";
+import { registerSkills } from "./skills.js";
+import { registerAccessTools } from "./tools/access.js";
 import { registerCliTools } from "./tools/cli.js";
 import { registerComputeTools } from "./tools/compute.js";
 import { registerCoreTools } from "./tools/core.js";
@@ -18,6 +20,7 @@ import { registerGovernanceTools } from "./tools/governance.js";
 import { registerGraphTools } from "./tools/graph.js";
 import { registerKeyVaultTools } from "./tools/keyvault.js";
 import { registerListTools } from "./tools/lists.js";
+import { registerLockTools } from "./tools/locks.js";
 import { registerMonitorTools } from "./tools/monitor.js";
 import { registerScopedTools } from "./tools/scoped.js";
 import { OWN_TO_UPSTREAM } from "./upstream/overlap.js";
@@ -32,6 +35,7 @@ const LOGO_URI = "azure://assets/logo.png";
 const moduleDir = dirname(fileURLToPath(import.meta.url));
 const logoPath = join(moduleDir, "..", "assets", LOGO_FILE);
 const logoBase64 = existsSync(logoPath) ? readFileSync(logoPath).toString("base64") : undefined;
+
 
 export type ServerOptions = {
   /** Proxy Microsoft's Azure MCP Server tools (stdio only: they run as the local tenant profiles). */
@@ -53,6 +57,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerListTools(server);
   registerComputeTools(server);
   registerGovernanceTools(server);
+  registerLockTools(server);
+  registerAccessTools(server);
   registerScopedTools(server);
   registerKeyVaultTools(server);
   registerGraphTools(server);
@@ -74,6 +80,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       (uri) => ({ contents: [{ uri: uri.href, mimeType: LOGO_MIME_TYPE, blob: logoBase64 }] }),
     );
   }
+
+  registerSkills(server);
 
   server.registerResource(
     "api_reference",

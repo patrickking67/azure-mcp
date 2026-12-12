@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "azure",
-  "version": "1.0.0",
-  "description": "Microsoft Azure and Entra ID: 102 tools, the full Azure CLI one-to-one, and six interactive views (estate, VMs, web apps, costs, resources, security). Uses your az login. Read-only until you set AZURE_MODE=write; deletes, stops and restarts also need AZURE_ALLOW_DESTRUCTIVE=true.",
+  "version": "1.2.0",
+  "description": "Microsoft Azure and Entra ID: 115 tools, Microsoft's Azure MCP Server one-to-one, the full Azure CLI one-to-one, ten interactive views and 29 Azure skills (Microsoft's Azure skills plus this project's own). Uses your az login. Read-only until you set AZURE_MODE=write; deletes, stops, restarts, lock removal, revoking access and privileged role grants also need AZURE_ALLOW_DESTRUCTIVE=true.",
   "author": {
     "name": "Patrick King",
     "url": "https://github.com/patrickking67"
   },
-  "homepage": "https://github.com/patrickking67/azure-mcp",
+  "homepage": "https://patrickking67.github.io/azure-mcp/",
   "repository": "https://github.com/patrickking67/azure-mcp",
   "license": "MIT",
   "keywords": [
@@ -18,13 +18,29 @@
     "cloud",
     "cost",
     "security",
+    "locks",
+    "deployments",
     "mcp",
     "mcp-apps"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Azure"
+        "displayName": "Azure",
+        "shortDescription": "Read and operate Azure and Entra ID, gated by tier",
+        "longDescription": "Azure and Entra ID through your az login or service principals in several tenants: 115 dedicated tools, Microsoft's Azure MCP Server, the full Azure CLI behind a per-command classifier, ten interactive views (estate, VMs, web apps, costs, resources, security, locks and deployments, access, tenants, Azure Services) and 29 Azure workflow skills. Read-only until the write gate is opened.",
+        "developerName": "Patrick King",
+        "category": "Developer Tools",
+        "capabilities": ["Interactive", "Read", "Write"],
+        "websiteURL": "https://patrickking67.github.io/azure-mcp/",
+        "defaultPrompt": [
+          "Show my Azure estate and what it cost this month.",
+          "Which resource groups have no delete lock?",
+          "Who has Owner or Contributor on this subscription?"
+        ],
+        "brandColor": "#0078D4",
+        "composerIcon": "./assets/azure-512.png",
+        "logo": "./assets/azure-512.png"
       }
     }
   }

@@ -1,4 +1,4 @@
-// Rewrite manifest.json's `tools` array from what the server actually registers.
+// Rewrite manifest.json's `tools` and `prompts` arrays from what the server actually registers.
 //
 // The MCPB manifest lists every tool so the client can show the surface before
 // the server is ever launched. A hand-maintained list drifts; this one is
@@ -7,12 +7,14 @@
 // configuration — and each entry is written as { name: <tool name>, description:
 // <first sentence> }, matching the MCPB spec example. Hosts show the title from the live server,
 // so every tool must carry a Title Case `title`; a missing or lowercase one
-// fails the run rather than shipping.
+// fails the run rather than shipping. `prompts` carries the full text of this project's own skill prompts;
+// the vendored Microsoft skills are prompts too, but are left to the server (`prompts_generated: true`)
+// rather than copied into the manifest a second time.
 //
 //   node scripts/sync-manifest.mjs           rewrite manifest.tools
 //   node scripts/sync-manifest.mjs --check   exit 1 if it would change
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,7 +46,24 @@ do {
   tools.push(...page.tools);
   cursor = page.nextCursor;
 } while (cursor);
+const vendorLock = resolve(ROOT, 'plugin', 'vendor', 'azure-skills.json');
+const vendored = new Set(existsSync(vendorLock) ? JSON.parse(readFileSync(vendorLock, 'utf8')).skills : []);
+const prompts = [];
+let generated = false;
+for (const prompt of (await client.listPrompts()).prompts) {
+  if (vendored.has(prompt.name)) {
+    generated = true;
+    continue;
+  }
+  const { messages } = await client.getPrompt({ name: prompt.name });
+  const text = messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n\n');
+  prompts.push({ name: prompt.name, ...(prompt.description ? { description: prompt.description } : {}), text });
+}
 await client.close();
+if (prompts.length === 0) {
+  console.error('sync-manifest: the server registered no prompts; the Azure skill (plugin/skills/azure/SKILL.md) was not found');
+  process.exit(1);
+}
 
 /** First sentence of a description, for the manifest's one-line summary. */
 function summarize(description = '') {
@@ -69,15 +88,19 @@ if (problems.length) {
 
 // Registration order is meaningful, so it is kept rather than sorted.
 const next = tools.map((tool) => ({ name: tool.name, description: summarize(tool.description) }));
-const changed = JSON.stringify(next) !== JSON.stringify(manifest.tools ?? []);
+const changed =
+  JSON.stringify(next) !== JSON.stringify(manifest.tools ?? []) || JSON.stringify(prompts) !== JSON.stringify(manifest.prompts ?? []) || Boolean(manifest.prompts_generated) !== generated;
 if (check) {
   if (changed) {
-    console.error(`sync-manifest: manifest.json tools are out of date (${manifest.tools?.length ?? 0} listed, ${next.length} registered). Run: npm run manifest`);
+    console.error(`sync-manifest: manifest.json tools or prompts are out of date (${manifest.tools?.length ?? 0} tools listed, ${next.length} registered). Run: npm run manifest`);
     process.exit(1);
   }
-  console.error(`sync-manifest: manifest.json lists all ${next.length} tools`);
+  console.error(`sync-manifest: manifest.json lists all ${next.length} tools and ${prompts.length} prompt(s)`);
 } else {
   manifest.tools = next;
+  manifest.prompts = prompts;
+  if (generated) manifest.prompts_generated = true;
+  else delete manifest.prompts_generated;
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-  console.error(`sync-manifest: wrote ${next.length} tools to manifest.json${changed ? '' : ' (no change)'}`);
+  console.error(`sync-manifest: wrote ${next.length} tools and ${prompts.length} prompt(s) to manifest.json${changed ? '' : ' (no change)'}`);
 }

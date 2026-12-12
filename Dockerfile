@@ -24,6 +24,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY assets ./assets
+# The skills the server serves as prompts, resources and Get_Azure_Skill (src/skills.ts reads ../plugin/skills).
+COPY plugin/skills ./plugin/skills
+COPY plugin/vendor ./plugin/vendor
 USER node
 EXPOSE 8080
 CMD ["node", "dist/remote.js"]

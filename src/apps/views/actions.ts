@@ -14,6 +14,17 @@ td.col-actions { background:var(--bg); } th.col-actions { z-index:2; }
 `;
 
 export const ACTION_JS = `
+/**
+ * What a failed change means. Gate and input refusals happen before any request and say "Nothing was
+ * changed."; an ARM 4xx is Azure refusing it. Anything else (5xx, network, edge block) may have reached
+ * Azure after all, so the user is told to check before trying again.
+ */
+function failureHint(message, label) {
+  const m = String(message ?? '');
+  if (/Nothing was changed\\./.test(m) || /Invalid input|must be|not a valid|not both|No role named|is not a file/i.test(m)) return label + ' was refused. Nothing was changed.';
+  if (/ failed: 4[0-9][0-9] /.test(m)) return 'Azure refused ' + label.toLowerCase() + '. Nothing was changed.';
+  return 'The outcome of ' + label.toLowerCase() + ' is unknown: Azure may have made the change. Refresh and check before trying again.';
+}
 function wireActions(root, view, toolFor, argsFor, statusEl) {
   root.querySelectorAll('button[data-action]').forEach((b) => {
     b.onclick = async () => {
@@ -28,7 +39,7 @@ function wireActions(root, view, toolFor, argsFor, statusEl) {
         const out = await view.call(toolFor(b.dataset.action), { ...argsFor(row), confirm: true });
         statusEl.innerHTML = '<span class="badge ok">' + esc(b.dataset.label) + ' accepted</span> ' + esc(row.name) + (out && out.note ? ' · ' + esc(out.note) : '') + ' · refresh in a minute to see the new state.';
       } catch (e) {
-        statusEl.innerHTML = errorBox(e.message, b.dataset.label + ' was refused. Nothing was changed.');
+        statusEl.innerHTML = errorBox(e.message, failureHint(e.message, b.dataset.label));
       }
       b.disabled = false; b.classList.remove('arm'); b.textContent = b.dataset.label;
     };

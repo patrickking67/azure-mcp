@@ -10,3 +10,7 @@
 plugin/server/azure-mcp.mjs linguist-generated=true
 src/apps/generated/** linguist-generated=true
 site/** linguist-documentation=true
+
+# Microsoft's Azure skills, vendored verbatim by scripts/vendor-skills.mjs. The project's own skill is not vendored.
+plugin/skills/** linguist-vendored=true
+plugin/skills/azure/** linguist-vendored=false
