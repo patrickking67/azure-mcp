@@ -36006,6 +36006,341 @@ boot((root, view) => {
   });
 }
 
+// dist/tools/locks.js
+var LOCKS_API = "2020-05-01";
+var DEPLOYMENTS_API = "2021-04-01";
+var LOCK_NAME = /^[^<>*%&:\\?.+/#]{1,90}$/;
+var LOCK_ID = /^\/subscriptions\/[^/?#]+(\/[^?#]+)?\/providers\/microsoft\.authorization\/locks\/[^/?#]+$/i;
+var RESOURCE_ID = /^\/subscriptions\/[^/?#]+\/resourcegroups\/[^/?#]+\/providers\/[^?#]+$/i;
+var hasDotSegment = (path) => path.split("/").some((s) => s === "." || s === "..");
+function lockIdOk(id) {
+  return LOCK_ID.test(id) && !hasDotSegment(id) && !id.includes("\\");
+}
+function lockScope(sub, resourceGroup, resourceId) {
+  if (resourceGroup && resourceId)
+    throw new Error("Pass resource_group or resource_id, not both.");
+  if (resourceId) {
+    if (!RESOURCE_ID.test(resourceId) || hasDotSegment(resourceId) || resourceId.includes("\\")) {
+      throw new Error("resource_id must be a full ARM resource id: /subscriptions/<id>/resourceGroups/<rg>/providers/<namespace>/<type>/<name>.");
+    }
+    return { scope: resourceId.replace(/\/+$/, ""), kind: "resource" };
+  }
+  if (resourceGroup)
+    return { scope: `/subscriptions/${sub}/resourceGroups/${segment(resourceGroup, "resource_group")}`, kind: "resource_group" };
+  return { scope: `/subscriptions/${sub}`, kind: "subscription" };
+}
+function lockShape(lock) {
+  const id = typeof lock.id === "string" ? lock.id : "";
+  const scope = id.replace(/\/providers\/Microsoft\.Authorization\/locks\/[^/]+$/i, "");
+  const rg = /\/resourceGroups\/([^/]+)/i.exec(scope)?.[1] ?? null;
+  const isResource = /\/providers\//i.test(scope);
+  const props = propsOf(lock);
+  return {
+    id: id || null,
+    name: lock.name ?? null,
+    level: props.level ?? null,
+    notes: props.notes ?? null,
+    scope: scope || null,
+    scope_kind: isResource ? "resource" : rg ? "resource_group" : "subscription",
+    resource_group: rg ? decodeURIComponent(rg) : null,
+    resource_name: isResource ? scope.split("/").pop() ?? null : null
+  };
+}
+async function listLocks(sub, resourceGroup) {
+  const base = resourceGroup ? `/subscriptions/${sub}/resourceGroups/${segment(resourceGroup, "resource_group")}` : `/subscriptions/${sub}`;
+  const { items, truncated } = await armCollect(`${base}/providers/Microsoft.Authorization/locks`, { apiVersion: LOCKS_API });
+  return { locks: items.map(lockShape), truncated };
+}
+function deploymentShape(d, resourceGroup) {
+  const props = propsOf(d);
+  const error62 = isJsonObject2(props.error) ? props.error : null;
+  const inner = error62 && Array.isArray(error62.details) && isJsonObject2(error62.details[0]) ? error62.details[0] : null;
+  return {
+    id: d.id ?? null,
+    name: d.name ?? null,
+    resource_group: resourceGroup,
+    state: props.provisioningState ?? null,
+    timestamp: props.timestamp ?? null,
+    duration: props.duration ?? null,
+    mode: props.mode ?? null,
+    template_hash: props.templateHash ?? null,
+    resources: Array.isArray(props.outputResources) ? props.outputResources.length : null,
+    error_code: inner?.code ?? error62?.code ?? null,
+    error_message: inner?.message ?? error62?.message ?? null,
+    correlation_id: props.correlationId ?? null,
+    template_link: dig(props, "templateLink", "uri")
+  };
+}
+async function listDeployments(sub, options) {
+  const base = options.resourceGroup ? `/subscriptions/${sub}/resourcegroups/${segment(options.resourceGroup, "resource_group")}` : `/subscriptions/${sub}`;
+  const query = { $top: String(options.top ?? 25) };
+  if (options.failedOnly)
+    query.$filter = "provisioningState eq 'Failed'";
+  const { body } = await armRequest(`${base}/providers/Microsoft.Resources/deployments`, { apiVersion: DEPLOYMENTS_API, query });
+  const value = isJsonObject2(body) && Array.isArray(body.value) ? body.value.filter(isJsonObject2) : [];
+  const deployments = value.map((d) => deploymentShape(d, options.resourceGroup ?? null)).sort((a, b) => textOf(b.timestamp).localeCompare(textOf(a.timestamp)));
+  return { deployments, truncated: isJsonObject2(body) && typeof body.nextLink === "string" };
+}
+function registerLockTools(server) {
+  defineTool(server, {
+    name: "List_Resource_Locks",
+    title: "List Resource Locks",
+    description: "List management locks (CanNotDelete, ReadOnly) in a subscription or one resource group, including locks on the group's resources. Check before deleting, resizing or stopping anything: a lock makes the change fail.",
+    tier: "read",
+    cli: "az lock list [-g <rg>]",
+    ref: { method: "GET", path: "/subscriptions/{sub}[/resourceGroups/{rg}]/providers/Microsoft.Authorization/locks", apiVersion: LOCKS_API },
+    inputSchema: {
+      ...subscriptionSchema,
+      resource_group: external_exports.string().optional().describe("Only locks on this resource group and the resources in it.")
+    },
+    handler: async ({ subscription_id, resource_group }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const { locks, truncated } = await listLocks(sub, resource_group);
+      return formatResult({ subscription_id: sub, resource_group: resource_group ?? null, count: locks.length, truncated, locks });
+    }
+  });
+  defineTool(server, {
+    name: "Create_Resource_Lock",
+    title: "Create Resource Lock",
+    description: "Create or update a management lock on a subscription, a resource group (resource_group) or one resource (resource_id). CanNotDelete blocks deletes; ReadOnly also blocks every change, including some reads that are POSTs (listing storage keys, for example).",
+    tier: "write",
+    cli: "az lock create -n <name> --lock-type CanNotDelete|ReadOnly [-g <rg> | --resource <id>]",
+    ref: { method: "PUT", path: "{scope}/providers/Microsoft.Authorization/locks/{name}", apiVersion: LOCKS_API },
+    inputSchema: {
+      ...subscriptionSchema,
+      name: external_exports.string().describe("Lock name, e.g. do-not-delete. Letters, digits, spaces, '-' and '_'; up to 90 characters."),
+      level: external_exports.enum(["CanNotDelete", "ReadOnly"]).describe("CanNotDelete blocks deletes; ReadOnly blocks deletes and changes."),
+      resource_group: external_exports.string().optional().describe("Lock this resource group (and everything in it)."),
+      resource_id: external_exports.string().optional().describe("Lock this one resource, by full ARM resource id."),
+      notes: external_exports.string().max(512).optional().describe("Why the lock is there; shown to whoever hits it.")
+    },
+    handler: async ({ subscription_id, name, level, resource_group, resource_id, notes }) => {
+      if (!LOCK_NAME.test(name) || name.trim() !== name)
+        throw new Error("name must be 1 to 90 characters without <>*%&:\\?.+/# or leading/trailing spaces.");
+      const sub = await resolveSubscription(subscription_id);
+      const { scope, kind } = lockScope(sub, resource_group, resource_id);
+      const props = { level };
+      if (notes)
+        props.notes = notes;
+      const { status, body } = await armRequest(`${scope}/providers/Microsoft.Authorization/locks/${encodeURIComponent(name)}`, { apiVersion: LOCKS_API, method: "PUT", body: { properties: props } });
+      return formatResult({ ok: true, action: "lock", scope, scope_kind: kind, http_status: status, lock: isJsonObject2(body) ? lockShape(body) : body });
+    }
+  });
+  defineTool(server, {
+    name: "Delete_Resource_Lock",
+    title: "Delete Resource Lock",
+    description: "Remove a management lock by its full id (from List_Resource_Locks). This takes away the protection against deletes and changes; the resources themselves are not touched.",
+    tier: "destructive",
+    impact: "removes the lock, so the resources it protected can be deleted or changed",
+    cli: "az lock delete --ids <lock id>",
+    ref: { method: "DELETE", path: "{scope}/providers/Microsoft.Authorization/locks/{name}", apiVersion: LOCKS_API },
+    inputSchema: {
+      lock_id: external_exports.string().describe("Full lock id: <scope>/providers/Microsoft.Authorization/locks/<name>.")
+    },
+    handler: async ({ lock_id }) => {
+      if (!lockIdOk(lock_id))
+        throw new Error("lock_id must be a full lock id: /subscriptions/<id>[/...]/providers/Microsoft.Authorization/locks/<name>.");
+      const { status } = await armRequest(lock_id, { apiVersion: LOCKS_API, method: "DELETE" });
+      return formatResult({ ok: true, action: "unlock", lock_id, http_status: status, note: status === 204 ? "No lock by that id existed." : "Lock removed." });
+    }
+  });
+  defineTool(server, {
+    name: "List_Deployments",
+    title: "List Deployments",
+    description: "List ARM deployments (Bicep, ARM templates, portal and azd deployments) in a resource group, or at subscription scope when resource_group is omitted, newest first, with state, duration and the error of a failed one. Parameters and outputs are not returned, because templates often pass secrets through them.",
+    tier: "read",
+    cli: "az deployment group list -g <rg> | az deployment sub list",
+    ref: { method: "GET", path: "/subscriptions/{sub}[/resourcegroups/{rg}]/providers/Microsoft.Resources/deployments", apiVersion: DEPLOYMENTS_API },
+    inputSchema: {
+      ...subscriptionSchema,
+      resource_group: external_exports.string().optional().describe("Resource group to list. Omit for subscription-scope deployments."),
+      failed_only: external_exports.boolean().optional().describe("Only failed deployments."),
+      top: external_exports.number().int().min(1).max(200).optional().describe("Most deployments to return. Default 25.")
+    },
+    handler: async ({ subscription_id, resource_group, failed_only, top }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const { deployments, truncated } = await listDeployments(sub, { resourceGroup: resource_group, top, failedOnly: failed_only });
+      return formatResult({ subscription_id: sub, resource_group: resource_group ?? null, count: deployments.length, truncated, deployments });
+    }
+  });
+}
+
+// dist/apps/views/actions.js
+var ACTION_CSS = `
+.actions button { padding:3px 8px; font-size:12px; margin-right:4px; }
+.actions { display:inline-flex; gap:4px; }
+/* The action column stays in view when a wide table scrolls sideways. */
+td.col-actions, th.col-actions { position:sticky; right:0; box-shadow:-1px 0 0 var(--line); }
+td.col-actions { background:var(--bg); } th.col-actions { z-index:2; }
+.actions button { margin-right:0; }
+.actions button.arm { background:var(--bad); color:var(--on-bad); border-color:var(--bad); }
+`;
+var ACTION_JS = `
+function wireActions(root, view, toolFor, argsFor, statusEl) {
+  root.querySelectorAll('button[data-action]').forEach((b) => {
+    b.onclick = async () => {
+      if (!b.classList.contains('arm')) {
+        root.querySelectorAll('button.arm').forEach((o) => { o.classList.remove('arm'); o.textContent = o.dataset.label; });
+        b.classList.add('arm'); b.textContent = 'Confirm ' + b.dataset.label.toLowerCase();
+        statusEl.textContent = 'Click again to ' + b.dataset.label.toLowerCase() + ' ' + b.dataset.name + '. Any other button cancels.'; return;
+      }
+      b.disabled = true; b.textContent = b.dataset.label + '\u2026';
+      const row = view.rows.find((r) => r.id === b.dataset.id);
+      try {
+        const out = await view.call(toolFor(b.dataset.action), { ...argsFor(row), confirm: true });
+        statusEl.innerHTML = '<span class="badge ok">' + esc(b.dataset.label) + ' accepted</span> ' + esc(row.name) + (out && out.note ? ' \xB7 ' + esc(out.note) : '') + ' \xB7 refresh in a minute to see the new state.';
+      } catch (e) {
+        statusEl.innerHTML = errorBox(e.message, b.dataset.label + ' was refused. Nothing was changed.');
+      }
+      b.disabled = false; b.classList.remove('arm'); b.textContent = b.dataset.label;
+    };
+  });
+}
+function actionButton(row, action, label) {
+  return '<button type="button" data-action="' + esc(action) + '" data-id="' + esc(row.id) + '" data-name="' + esc(row.name) + '" data-label="' + esc(label) + '" aria-label="' + esc(label + ' ' + row.name) + '">' + esc(label) + '</button>';
+}
+async function refresh(view, tool, statusEl) {
+  statusEl.textContent = 'Refreshing\u2026';
+  try { view.data = await view.call(tool, view.input); view.redraw(); } catch (e) { statusEl.innerHTML = errorBox(e.message, 'Refresh failed. The table shows the last result.'); }
+}
+`;
+
+// dist/apps/views/governance.js
+var MAX_GROUPS = 60;
+var PER_GROUP = 5;
+var CONCURRENCY = 6;
+async function mapLimit(items, limit, run) {
+  const out = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await run(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+function registerGovernanceView(server) {
+  registerView(server, {
+    name: "View_Governance",
+    title: "Locks and Deployments",
+    description: "Interactive locks and deployments board for one subscription: every management lock (subscription, resource group and resource scope) with a Remove button, a form to add a CanNotDelete or ReadOnly lock, and the newest deployments in each resource group with failures first and their error. Read-only to open. Add calls Create_Resource_Lock (write gate) and Remove calls Delete_Resource_Lock (destructive gate), both with confirm: true after a second click. The same data is returned as JSON for hosts without MCP Apps.",
+    inputSchema: {
+      ...subscriptionSchema,
+      resource_group: external_exports.string().optional().describe("Only this resource group's locks and deployments.")
+    },
+    invoking: "Reading locks and deployments\u2026",
+    invoked: "Locks and deployments ready",
+    page: {
+      title: "Azure Locks and Deployments",
+      css: ACTION_CSS + `
+.addlock { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin:0 0 10px; }
+.addlock label { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--subtle); }
+.addlock button.arm { background:var(--bad-bg); color:var(--bad); }
+.errtext { white-space:normal; max-width:420px; display:inline-block; }
+`,
+      script: `
+${ACTION_JS}
+boot((root, view) => {
+  const d = view.data;
+  const locks = d.locks ?? [];
+  const deps = d.deployments ?? [];
+  const failed = deps.filter((x) => x.state === 'Failed').length;
+  view.rows = locks;
+  root.innerHTML = '<h1>Locks and deployments <span class="badge">' + locks.length + ' locks</span> '
+    + badge(failed ? failed + ' failed' : 'no failures') + (d.truncated ? ' <span class="badge warn">partial</span>' : '') + '</h1>'
+    + '<div class="status" id="status" role="status" aria-live="polite"></div>'
+    + '<h2 id="h-locks">Locks</h2>'
+    + '<form class="addlock" id="addlock" aria-labelledby="h-locks">'
+    + '<label>Scope<select id="al-scope"><option value="">Whole subscription</option>' + (d.resource_groups ?? []).map((g) => '<option' + (g === view.input.resource_group ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></label>'
+    + '<label>Type<select id="al-level"><option>CanNotDelete</option><option>ReadOnly</option></select></label>'
+    + '<label>Name<input id="al-name" value="do-not-delete" maxlength="90" required></label>'
+    + '<label>Notes<input id="al-notes" maxlength="512" placeholder="Why it is locked"></label>'
+    + '<button type="submit" id="al-add">Add lock</button></form>'
+    + '<div id="locks"></div><h2>Deployments, newest first</h2><div id="deps"></div>'
+    + (d.notes?.length ? '<h2>Notes</h2>' + d.notes.map((n) => '<p class="muted">' + esc(n) + '</p>').join('') : '');
+  const status = $('#status');
+  table($('#locks'), locks, [
+    { key: 'name', label: 'Lock' },
+    { key: 'level', label: 'Type', render: (v) => '<span class="badge ' + (v === 'ReadOnly' ? 'warn' : 'ok') + '">' + esc(v) + '</span>' },
+    { key: 'scope_kind', label: 'On' },
+    { key: 'resource_group', label: 'Resource group' },
+    { key: 'resource_name', label: 'Resource' },
+    { key: 'notes', label: 'Notes' },
+    { key: 'id', label: '', cls: 'col-actions', render: (_v, r) => '<span class="actions">' + actionButton(r, 'remove', 'Remove') + '</span>' },
+  ], {
+    placeholder: 'Filter locks\u2026',
+    empty: 'No locks here. Anything in this scope can be deleted by anyone with delete rights.',
+    onDraw: (el) => wireActions(el, view, () => 'Delete_Resource_Lock', (r) => ({ lock_id: r.id }), status),
+  });
+  table($('#deps'), deps, [
+    { key: 'state', label: 'State', render: (v) => badge(v) },
+    { key: 'name', label: 'Deployment' },
+    { key: 'resource_group', label: 'Resource group', render: (v) => esc(v ?? '(subscription)') },
+    { key: 'timestamp', label: 'When', render: (v) => '<span title="' + esc(v) + '">' + esc(fmtAgo(v)) + '</span>' },
+    { key: 'duration', label: 'Took', render: (v) => '<span class="mono">' + esc(String(v ?? '').replace(/^PT/, '').toLowerCase() || '\u2014') + '</span>' },
+    { key: 'resources', label: 'Resources', numeric: true },
+    { key: 'error_message', label: 'Error', render: (v, r) => v ? '<span class="errtext"><span class="mono">' + esc(r.error_code) + '</span> ' + esc(v) + '</span>' : '<span class="muted">\u2014</span>' },
+  ], { placeholder: 'Filter deployments\u2026', sortKey: 'timestamp', asc: false, empty: 'No deployments recorded in this scope.' });
+  const form = $('#addlock'), add = $('#al-add');
+  const disarm = () => { add.classList.remove('arm'); add.textContent = 'Add lock'; };
+  form.querySelectorAll('select, input').forEach((el) => { el.oninput = disarm; });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const scope = $('#al-scope').value, level = $('#al-level').value, name = $('#al-name').value.trim(), notes = $('#al-notes').value.trim();
+    if (!name) { status.innerHTML = errorBox('Give the lock a name.', 'Nothing was changed.'); return; }
+    if (!add.classList.contains('arm')) {
+      add.classList.add('arm'); add.textContent = 'Confirm add';
+      status.textContent = 'Click again to add a ' + level + ' lock "' + name + '" on ' + (scope ? 'resource group ' + scope : 'the whole subscription') + '.';
+      return;
+    }
+    add.disabled = true; add.textContent = 'Adding\u2026';
+    try {
+      await view.call('Create_Resource_Lock', { subscription_id: d.subscription_id, name, level, ...(scope ? { resource_group: scope } : {}), ...(notes ? { notes } : {}), confirm: true });
+      status.innerHTML = '<span class="badge ok">Lock added</span> ' + esc(name) + ' \xB7 refreshing\u2026';
+      await refresh(view, 'View_Governance', status);
+    } catch (err) {
+      status.innerHTML = errorBox(err.message, 'Add lock was refused. Nothing was changed.');
+    }
+    add.disabled = false; disarm();
+  };
+});
+`
+    },
+    load: async ({ subscription_id, resource_group }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const notes = [];
+      const lockResult = await attempt("Locks", () => listLocks(sub, resource_group), notes);
+      const rgs = resource_group ? void 0 : await attempt("Resource groups", () => armCollect(`/subscriptions/${sub}/resourcegroups`, { apiVersion: "2021-04-01" }), notes);
+      const groups = resource_group ? [resource_group] : (rgs?.items ?? []).map((g) => str(g.name)).filter((n) => !!n).sort((a, b) => a.localeCompare(b));
+      const scanned = groups.slice(0, MAX_GROUPS);
+      if (groups.length > scanned.length)
+        notes.push(`Deployments: read the first ${MAX_GROUPS} of ${groups.length} resource groups (alphabetical). Open the view with resource_group for the rest.`);
+      const perGroup = await mapLimit(scanned, CONCURRENCY, (rg) => attempt(`Deployments in ${rg}`, () => listDeployments(sub, { resourceGroup: rg, top: PER_GROUP }), notes));
+      const subScope = resource_group ? void 0 : await attempt("Subscription deployments", () => listDeployments(sub, { top: PER_GROUP }), notes);
+      const deployments = [...subScope?.deployments ?? [], ...perGroup.flatMap((r) => r?.deployments ?? [])].sort((a, b) => {
+        const fa = a.state === "Failed" ? 0 : 1;
+        const fb = b.state === "Failed" ? 0 : 1;
+        return fa - fb || textOf(b.timestamp).localeCompare(textOf(a.timestamp));
+      });
+      const locks = lockResult?.locks ?? [];
+      return {
+        subscription_id: sub,
+        resource_group: resource_group ?? null,
+        lock_count: locks.length,
+        locks,
+        resource_groups: groups,
+        deployment_count: deployments.length,
+        failed_deployments: deployments.filter((d) => d.state === "Failed").length,
+        deployments,
+        truncated: !!lockResult?.truncated || groups.length > scanned.length,
+        notes
+      };
+    }
+  });
+}
+
 // dist/apps/views/resources.js
 function registerResourceView(server) {
   registerView(server, {
@@ -67039,46 +67374,6 @@ boot((root, view) => {
   });
 }
 
-// dist/apps/views/actions.js
-var ACTION_CSS = `
-.actions button { padding:3px 8px; font-size:12px; margin-right:4px; }
-.actions { display:inline-flex; gap:4px; }
-/* The action column stays in view when a wide table scrolls sideways. */
-td.col-actions, th.col-actions { position:sticky; right:0; box-shadow:-1px 0 0 var(--line); }
-td.col-actions { background:var(--bg); } th.col-actions { z-index:2; }
-.actions button { margin-right:0; }
-.actions button.arm { background:var(--bad); color:var(--on-bad); border-color:var(--bad); }
-`;
-var ACTION_JS = `
-function wireActions(root, view, toolFor, argsFor, statusEl) {
-  root.querySelectorAll('button[data-action]').forEach((b) => {
-    b.onclick = async () => {
-      if (!b.classList.contains('arm')) {
-        root.querySelectorAll('button.arm').forEach((o) => { o.classList.remove('arm'); o.textContent = o.dataset.label; });
-        b.classList.add('arm'); b.textContent = 'Confirm ' + b.dataset.label.toLowerCase();
-        statusEl.textContent = 'Click again to ' + b.dataset.label.toLowerCase() + ' ' + b.dataset.name + '. Any other button cancels.'; return;
-      }
-      b.disabled = true; b.textContent = b.dataset.label + '\u2026';
-      const row = view.rows.find((r) => r.id === b.dataset.id);
-      try {
-        const out = await view.call(toolFor(b.dataset.action), { ...argsFor(row), confirm: true });
-        statusEl.innerHTML = '<span class="badge ok">' + esc(b.dataset.label) + ' accepted</span> ' + esc(row.name) + (out && out.note ? ' \xB7 ' + esc(out.note) : '') + ' \xB7 refresh in a minute to see the new state.';
-      } catch (e) {
-        statusEl.innerHTML = errorBox(e.message, b.dataset.label + ' was refused. Nothing was changed.');
-      }
-      b.disabled = false; b.classList.remove('arm'); b.textContent = b.dataset.label;
-    };
-  });
-}
-function actionButton(row, action, label) {
-  return '<button type="button" data-action="' + esc(action) + '" data-id="' + esc(row.id) + '" data-name="' + esc(row.name) + '" data-label="' + esc(label) + '" aria-label="' + esc(label + ' ' + row.name) + '">' + esc(label) + '</button>';
-}
-async function refresh(view, tool, statusEl) {
-  statusEl.textContent = 'Refreshing\u2026';
-  try { view.data = await view.call(tool, view.input); view.redraw(); } catch (e) { statusEl.innerHTML = errorBox(e.message, 'Refresh failed. The table shows the last result.'); }
-}
-`;
-
 // dist/apps/views/vms.js
 function registerVmView(server) {
   registerView(server, {
@@ -67225,6 +67520,7 @@ function registerAppViews(server) {
   registerSecurityView(server);
   registerTenantView(server);
   registerServicesView(server);
+  registerGovernanceView(server);
 }
 
 // dist/instructions.js
@@ -67232,13 +67528,15 @@ var SERVER_INSTRUCTIONS = `Microsoft Azure and Entra ID. Tools come in four kind
 - read: List_*, Get_* (except Get_Key_Vault_Secret), Query_*, Resource_*, ARM_GET, Graph_GET, Az_CLI, Az_CLI_Help, Status_*. Safe to call freely and in parallel.
 - write: Start_*, Create_*, Tag_Resource, Set_Key_Vault_Secret, and Get_Key_Vault_Secret (a credential read). They stay listed in read mode and refuse until AZURE_MODE=write; every call needs confirm: true.
 - destructive: Stop_*, Restart_*, Resize_VM, Delete_*, and DELETE through ARM_Request / Graph_Request. They also need AZURE_ALLOW_DESTRUCTIVE=true.
-- interactive: View_* render an MCP Apps view (tenants, estate overview, virtual machines, web apps, costs, resource explorer, security, Azure Services explorer). Buttons in a view call the same gated tools; every view has a tenant menu.
+- interactive: View_* render an MCP Apps view (tenants, estate overview, virtual machines, web apps, costs, resource explorer, security, locks and deployments, Azure Services explorer). Buttons in a view call the same gated tools; every view has a tenant menu.
 - Microsoft's Azure MCP Server: the lower-case tools (storage, keyvault, aks, monitor, cosmos, sql, ...) are Microsoft's own, proxied one-to-one. In the default layout each takes { intent, command, parameters, learn }: call with learn=true first to see its commands and their parameters. Each call is gated by the command's tier, so read commands always work and writes need the same settings as above. Microsoft marks most of its changes (including VM and web app start/stop) destructive, and this server treats its reads of secrets, keys, app settings and App Configuration values as writes.
 - Overlap: where both exist, prefer the dedicated tool for lists, power operations and anything across tenants (Start_VM is a write; Microsoft's compute_vm_power-state is destructive), and use Microsoft's tool for depth inside one service (diagnostics, data-plane queries, deployments, Foundry, Advisor insights, Grafana dashboards). The azure://reference/api resource lists each dedicated tool's Microsoft equivalent.
 
 Tenants: every tool takes an optional profile (a configured profile name or its tenant id); omit it for the default. "cli" is the user's own az login. List_Tenant_Profiles shows what is configured; View_Tenants checks each identity.
 
 The Azure CLI is available one-to-one: Az_CLI runs any read-only az command, Az_CLI_Run runs anything else (classified per command: writes need write mode, deletes/stops/restarts need the destructive gate), and Az_CLI_Help shows a command's arguments. Prefer a dedicated tool when one exists; reach for Az_CLI for everything else rather than guessing ARM paths. Pass args as an array of words after "az". Commands that print tokens, change the CLI sign-in or config, open interactive sessions, or read or write local files are refused. Reads that return keys or connection strings count as writes.
+
+Before a change: read the target, check List_Resource_Locks (a lock makes it fail) and, for template-managed groups, List_Deployments; get the user's yes for that exact change. The azure prompt and the azure://skills/azure/SKILL.md resource hold the full routine.
 
 Subscriptions: tools take an optional subscription_id; otherwise the configured default or the az default is used. List_Subscriptions shows what the identity can reach. Status_Server explains the configuration and auth mode without calling Azure; Status_Gate explains a write refusal; Test_Connection proves the identity works.`;
 
@@ -69087,6 +69385,10 @@ var LOGO_URI = "azure://assets/logo.png";
 var moduleDir = dirname3(fileURLToPath(import.meta.url));
 var logoPath = join3(moduleDir, "..", "assets", LOGO_FILE);
 var logoBase64 = existsSync4(logoPath) ? readFileSync(logoPath).toString("base64") : void 0;
+var SKILL_URI = "azure://skills/azure/SKILL.md";
+var skillPath = [join3(moduleDir, "..", "skills", "azure", "SKILL.md"), join3(moduleDir, "..", "plugin", "skills", "azure", "SKILL.md")].find((p) => existsSync4(p));
+var skillText = skillPath ? readFileSync(skillPath, "utf8") : void 0;
+var skillBody = skillText?.replace(/^---\n[\s\S]*?\n---\n+/, "");
 function createServer(options = {}) {
   const server = new McpServer({
     name: SERVER_NAME,
@@ -69098,6 +69400,7 @@ function createServer(options = {}) {
   registerListTools(server);
   registerComputeTools(server);
   registerGovernanceTools(server);
+  registerLockTools(server);
   registerScopedTools(server);
   registerKeyVaultTools(server);
   registerGraphTools(server);
@@ -69113,6 +69416,10 @@ function createServer(options = {}) {
   }
   if (logoBase64) {
     server.registerResource("azure_logo", LOGO_URI, { title: "Azure Logo", description: "Microsoft Azure logo packaged with the MCP server.", mimeType: LOGO_MIME_TYPE }, (uri) => ({ contents: [{ uri: uri.href, mimeType: LOGO_MIME_TYPE, blob: logoBase64 }] }));
+  }
+  if (skillText && skillBody) {
+    server.registerResource("azure_skill", SKILL_URI, { title: "Azure Skill", description: "How to choose between the Azure tools, the write gates, tenants and the safe order for changes.", mimeType: "text/markdown" }, (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: skillText }] }));
+    server.registerPrompt("azure", { title: "Azure", description: "Load the Azure skill: which tool to use, the write gates, tenant profiles and how to make a change safely." }, () => ({ messages: [{ role: "user", content: { type: "text", text: skillBody } }] }));
   }
   server.registerResource("api_reference", "azure://reference/api", { title: "Azure API Reference", description: "Every tool with its tier, HTTP method, path template, api-version and Azure CLI equivalent.", mimeType: "application/json" }, (uri) => ({
     contents: [

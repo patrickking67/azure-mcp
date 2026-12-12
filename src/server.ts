@@ -18,6 +18,7 @@ import { registerGovernanceTools } from "./tools/governance.js";
 import { registerGraphTools } from "./tools/graph.js";
 import { registerKeyVaultTools } from "./tools/keyvault.js";
 import { registerListTools } from "./tools/lists.js";
+import { registerLockTools } from "./tools/locks.js";
 import { registerMonitorTools } from "./tools/monitor.js";
 import { registerScopedTools } from "./tools/scoped.js";
 import { OWN_TO_UPSTREAM } from "./upstream/overlap.js";
@@ -32,6 +33,15 @@ const LOGO_URI = "azure://assets/logo.png";
 const moduleDir = dirname(fileURLToPath(import.meta.url));
 const logoPath = join(moduleDir, "..", "assets", LOGO_FILE);
 const logoBase64 = existsSync(logoPath) ? readFileSync(logoPath).toString("base64") : undefined;
+
+// The Azure skill (plugin/skills/azure/SKILL.md) ships next to the server in every package: the plugin
+// bundle reads it from ../skills, dist/ and the .mcpb from ../plugin/skills. It is served as a prompt
+// and a resource so clients without plugin skills (Claude Desktop, other MCP hosts) still get it.
+const SKILL_URI = "azure://skills/azure/SKILL.md";
+const skillPath = [join(moduleDir, "..", "skills", "azure", "SKILL.md"), join(moduleDir, "..", "plugin", "skills", "azure", "SKILL.md")].find((p) => existsSync(p));
+const skillText = skillPath ? readFileSync(skillPath, "utf8") : undefined;
+/** The skill body without its YAML front matter. */
+const skillBody = skillText?.replace(/^---\n[\s\S]*?\n---\n+/, "");
 
 export type ServerOptions = {
   /** Proxy Microsoft's Azure MCP Server tools (stdio only: they run as the local tenant profiles). */
@@ -53,6 +63,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerListTools(server);
   registerComputeTools(server);
   registerGovernanceTools(server);
+  registerLockTools(server);
   registerScopedTools(server);
   registerKeyVaultTools(server);
   registerGraphTools(server);
@@ -72,6 +83,20 @@ export function createServer(options: ServerOptions = {}): McpServer {
       LOGO_URI,
       { title: "Azure Logo", description: "Microsoft Azure logo packaged with the MCP server.", mimeType: LOGO_MIME_TYPE },
       (uri) => ({ contents: [{ uri: uri.href, mimeType: LOGO_MIME_TYPE, blob: logoBase64 }] }),
+    );
+  }
+
+  if (skillText && skillBody) {
+    server.registerResource(
+      "azure_skill",
+      SKILL_URI,
+      { title: "Azure Skill", description: "How to choose between the Azure tools, the write gates, tenants and the safe order for changes.", mimeType: "text/markdown" },
+      (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: skillText }] }),
+    );
+    server.registerPrompt(
+      "azure",
+      { title: "Azure", description: "Load the Azure skill: which tool to use, the write gates, tenant profiles and how to make a change safely." },
+      () => ({ messages: [{ role: "user", content: { type: "text", text: skillBody } }] }),
     );
   }
 

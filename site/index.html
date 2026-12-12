@@ -66,9 +66,9 @@ footer{border-top:1px solid var(--line);padding:1.5rem 0 3rem;color:var(--muted)
 <p class="lede">Give a model the whole Azure CLI, one command to one tool call, without giving it the keys to everything. Every <code>az</code> command is classified before it runs, and each tier sits behind a gate that only the operator can open.</p>
 <div class="cta"><a class="btn primary" href="#install">Install</a><a class="btn" href="https://github.com/patrickking67/azure-mcp">View source</a></div>
 <ul class="stats" aria-label="Project numbers">
-<li><b>105</b><span>dedicated tools</span></li>
+<li><b>110</b><span>dedicated tools</span></li>
 <li><b>74</b><span>Microsoft Azure MCP tools, proxied</span></li>
-<li><b>8</b><span>interactive views</span></li>
+<li><b>9</b><span>interactive views</span></li>
 <li><b>3</b><span>tiers, 2 gates, 1 confirm</span></li>
 </ul>
 </div>
@@ -108,7 +108,7 @@ codex plugin add azure@azure-mcp</code></pre>
 <div class="card"><h3>The whole Azure CLI</h3><p><code>Az_CLI</code> for reads, <code>Az_CLI_Run</code> for the rest at the tier each command earns, <code>Az_CLI_Help</code> for arguments.</p></div>
 <div class="card"><h3>Microsoft's server, gated</h3><p>Every tool of the pinned <code>@azure/mcp</code>, proxied one-to-one and gated per command.</p></div>
 <div class="card"><h3>Tenant profiles</h3><p>One server across several Entra tenants, with service principals or your az login, chosen per call.</p></div>
-<div class="card"><h3>Interactive views</h3><p>Estate, virtual machines, web apps, costs, resources, security, tenants and an Azure Services explorer, rendered inline by MCP Apps hosts.</p></div>
+<div class="card"><h3>Interactive views</h3><p>Estate, virtual machines, web apps, costs, resources, security, locks and deployments, tenants and an Azure Services explorer, rendered inline by MCP Apps hosts.</p></div>
 <div class="card"><h3>Two transports</h3><p>Local stdio, or Streamable HTTP on Container Apps where every call runs as the signed-in user via on-behalf-of.</p></div>
 <div class="card"><h3>Tested without Azure</h3><p>The test suite drives the server with a fake <code>az</code> and never signs in. Classifier changes need a test that fails without them.</p></div>
 </div>

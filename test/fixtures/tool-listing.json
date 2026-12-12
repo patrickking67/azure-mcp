@@ -2467,6 +2467,182 @@
     }
   },
   {
+    "name": "List_Resource_Locks",
+    "title": "List Resource Locks",
+    "description": "List management locks (CanNotDelete, ReadOnly) in a subscription or one resource group, including locks on the group's resources. Check before deleting, resizing or stopping anything: a lock makes the change fail. CLI: `az lock list [-g <rg>]`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "resource_group": {
+          "description": "Only locks on this resource group and the resources in it.",
+          "type": "string"
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "List Resource Locks",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "Create_Resource_Lock",
+    "title": "Create Resource Lock",
+    "description": "Create or update a management lock on a subscription, a resource group (resource_group) or one resource (resource_id). CanNotDelete blocks deletes; ReadOnly also blocks every change, including some reads that are POSTs (listing storage keys, for example). CLI: `az lock create -n <name> --lock-type CanNotDelete|ReadOnly [-g <rg> | --resource <id>]`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "Lock name, e.g. do-not-delete. Letters, digits, spaces, '-' and '_'; up to 90 characters."
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "CanNotDelete",
+            "ReadOnly"
+          ],
+          "description": "CanNotDelete blocks deletes; ReadOnly blocks deletes and changes."
+        },
+        "resource_group": {
+          "description": "Lock this resource group (and everything in it).",
+          "type": "string"
+        },
+        "resource_id": {
+          "description": "Lock this one resource, by full ARM resource id.",
+          "type": "string"
+        },
+        "notes": {
+          "description": "Why the lock is there; shown to whoever hits it.",
+          "type": "string",
+          "maxLength": 512
+        },
+        "confirm": {
+          "type": "boolean",
+          "const": true,
+          "description": "Must be exactly true. Acknowledges that this call changes live Azure resources. There is no dry run: if this is set, the change is made."
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "name",
+        "level",
+        "confirm"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create Resource Lock",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "anthropic/requiresUserInteraction": true
+    }
+  },
+  {
+    "name": "Delete_Resource_Lock",
+    "title": "Delete Resource Lock",
+    "description": "Remove a management lock by its full id (from List_Resource_Locks). This takes away the protection against deletes and changes; the resources themselves are not touched. CLI: `az lock delete --ids <lock id>`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "lock_id": {
+          "type": "string",
+          "description": "Full lock id: <scope>/providers/Microsoft.Authorization/locks/<name>."
+        },
+        "confirm": {
+          "type": "boolean",
+          "const": true,
+          "description": "Must be exactly true. Acknowledges that this call changes live Azure resources. There is no dry run: if this is set, the change is made."
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "lock_id",
+        "confirm"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Delete Resource Lock",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "anthropic/requiresUserInteraction": true
+    }
+  },
+  {
+    "name": "List_Deployments",
+    "title": "List Deployments",
+    "description": "List ARM deployments (Bicep, ARM templates, portal and azd deployments) in a resource group, or at subscription scope when resource_group is omitted, newest first, with state, duration and the error of a failed one. Parameters and outputs are not returned, because templates often pass secrets through them. CLI: `az deployment group list -g <rg> | az deployment sub list`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "resource_group": {
+          "description": "Resource group to list. Omit for subscription-scope deployments.",
+          "type": "string"
+        },
+        "failed_only": {
+          "description": "Only failed deployments.",
+          "type": "boolean"
+        },
+        "top": {
+          "description": "Most deployments to return. Default 25.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "List Deployments",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
     "name": "List_SQL_Databases",
     "title": "List SQL Databases",
     "description": "List databases on an Azure SQL server. CLI: `az sql db list -g <rg> -s <server>`.",
@@ -3779,6 +3955,51 @@
       "openai/widgetAccessible": true,
       "openai/toolInvocation/invoking": "Loading the Azure service catalog…",
       "openai/toolInvocation/invoked": "Azure services ready"
+    }
+  },
+  {
+    "name": "View_Governance",
+    "title": "Locks and Deployments",
+    "description": "Interactive locks and deployments board for one subscription: every management lock (subscription, resource group and resource scope) with a Remove button, a form to add a CanNotDelete or ReadOnly lock, and the newest deployments in each resource group with failures first and their error. Read-only to open. Add calls Create_Resource_Lock (write gate) and Remove calls Delete_Resource_Lock (destructive gate), both with confirm: true after a second click. The same data is returned as JSON for hosts without MCP Apps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "resource_group": {
+          "description": "Only this resource group's locks and deployments.",
+          "type": "string"
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Locks and Deployments",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://azure/governance.html",
+        "visibility": [
+          "model",
+          "app"
+        ]
+      },
+      "ui/resourceUri": "ui://azure/governance.html",
+      "openai/outputTemplate": "ui://azure/governance.html",
+      "openai/widgetAccessible": true,
+      "openai/toolInvocation/invoking": "Reading locks and deployments…",
+      "openai/toolInvocation/invoked": "Locks and deployments ready"
     }
   },
   {

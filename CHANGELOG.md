@@ -21,6 +21,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- `List_Resource_Locks` (read), `Create_Resource_Lock` (write) and `Delete_Resource_Lock` (destructive): management locks at subscription, resource group and resource scope. Lock ids, names, group names and resource ids are checked before any request, so a value cannot move the request to another path.
+- `List_Deployments` (read): ARM deployments in a resource group or at subscription scope, newest first, with state, duration and the error of a failed one. Parameters and outputs are never returned, because templates pass secrets through them.
+- `View_Governance`: an interactive locks and deployments board. Remove calls `Delete_Resource_Lock`, the Add lock form calls `Create_Resource_Lock`, both after a second click and through the same gates; deployments from up to 60 resource groups, failures first.
+- The Azure skill (`plugin/skills/azure/SKILL.md`) is rewritten around tenant profiles, Microsoft's tools, the views and a safe-change routine. The server serves it as the `azure` prompt and the `azure://skills/azure/SKILL.md` resource, and `manifest.json` lists it under `prompts` (synced and checked by `npm run manifest`).
 - GitHub Pages site (`site/`, deployed by `.github/workflows/pages.yml`) with the safety model, install steps and features.
 - Microsoft's Azure MCP Server is pinned at `@azure/mcp` 4.0.0-beta.9: 74 service tools and 575 commands, adding `adme`, `dashboards` (Azure Monitor dashboards with Grafana), `deviceprovisioning`, `netappfiles` and `resiliencyagent`, plus new Advisor, Monitor, IoT Hub, Azure Backup and storage commands. Advisor's list inputs are now arrays (`subscriptions`, `resource-types`).
 - `src/upstream/overlap.ts` maps each dedicated tool to the Microsoft command that does the same job. The `azure://reference/api` resource and the server instructions use it, and a test fails if a catalog sync removes a mapped command.
