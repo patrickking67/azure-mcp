@@ -28,8 +28,10 @@ const manifestPath = resolve(ROOT, 'manifest.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const cfg = manifest.server.mcp_config;
 // ${__dirname} is the bundle root; ${user_config.*} is left unset so the
-// listing reflects the surface, not one configuration of it.
-const expand = (s) => s.replaceAll('${__dirname}', ROOT).replace(/\$\{user_config\.[^}]+\}/g, '');
+// listing reflects the surface, not one configuration of it. The exception is
+// the tool layout: its default decides which of Microsoft's tools are listed.
+const layout = manifest.user_config?.azure_mcp_tool_mode?.default ?? '';
+const expand = (s) => s.replaceAll('${__dirname}', ROOT).replaceAll('${user_config.azure_mcp_tool_mode}', layout).replace(/\$\{user_config\.[^}]+\}/g, '');
 const env = { ...process.env };
 for (const [name, value] of Object.entries(cfg.env ?? {})) {
   const v = expand(value);

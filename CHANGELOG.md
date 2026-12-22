@@ -4,6 +4,16 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- Tool layout `both` (`AZURE_MCP_TOOL_MODE=both`): all 578 Microsoft commands as tools of their own, plus the service tools that Microsoft's skills name. It is the new default of the `.mcpb`; the server and the plugins keep `namespace`. A service tool resolves its command against the pinned catalog and runs exactly the command it was gated as. An unknown command is refused.
+- `View_Alerts`, `View_Network`, `View_Storage`, `View_Databases`, `View_Containers` and `View_App_Credentials`: fired alerts with Acknowledge and Close, rules open to the internet and public IPs, weak storage and database settings, AKS with Start and Stop, and Entra app secrets and certificates by expiry.
+- `Set_Alert_State` (write): Acknowledged, Closed or New on a fired alert.
+
+### Security
+
+- In the `all` and `both` layouts, a Microsoft command that changes something or reads a credential carries `anthropic/requiresUserInteraction`, like this server's own write tools.
+
 ## [1.2.0] - 2026-12-11
 
 Version 1.1.0 was set in the package but never tagged; its changes ship here.

@@ -37,7 +37,7 @@ Hosts with native skills load these directly. Elsewhere, `List_Azure_Skills` lis
 1. A dedicated tool when one fits: `List_*`, `Get_*`, `Query_Costs`, `Resource_Graph_Query`, `Query_Log_Analytics`, `List_Entra_*`, `List_Resource_Locks`, `List_Deployments`, `List_Role_Assignments`; `Create_Role_Assignment` and `Delete_Role_Assignment` for access. They are fast, paged and work across tenants.
 2. `Resource_Graph_Query` (KQL) for questions across many resources: "every VM without a backup tag", "public IPs by region".
 3. `Az_CLI` for any other read. Pass the words after `az` as an array, for example `["network", "vnet", "peering", "list", "-g", "rg", "--vnet-name", "hub"]`. Run `Az_CLI_Help` first when unsure of arguments.
-4. Microsoft's tools (lower-case names: `storage`, `keyvault`, `aks`, `monitor`, `cosmos`, `sql`, ...) for depth inside one service: data-plane queries, diagnostics, Foundry, Grafana, deployments help. Call with `learn: true` first to see the commands and their parameters.
+4. Microsoft's tools (lower-case names: `storage`, `keyvault`, `aks`, `monitor`, `cosmos`, `sql`, ...) for depth inside one service: data-plane queries, diagnostics, Foundry, Grafana, deployments help. Call with `learn: true` first to see the commands and their parameters. If the command is also listed as its own tool (`storage_account_get`), call that directly.
 5. `Az_CLI_Run` or `ARM_Request` for creates, updates and deletes nothing else covers. Pass `--yes` where the CLI would prompt and `--no-wait` for long operations.
 
 ## Show, don't dump
@@ -53,6 +53,11 @@ Open a view when the user wants to look at or act on a set of things:
 | Defender score and alerts | `View_Security` |
 | Locks, and what deployed or failed recently | `View_Governance` |
 | Who has which role where, privileged grants first | `View_Access` |
+| What is firing, and acknowledge or close it | `View_Alerts` |
+| What is open to the internet, public IPs, networks | `View_Network` |
+| Storage accounts or databases with weak settings | `View_Storage`, `View_Databases` |
+| AKS, Container Apps, registries | `View_Containers` |
+| App registration secrets and certificates about to expire | `View_App_Credentials` |
 | Find one of Microsoft's commands and run it from a form | `View_Azure_Services` |
 
 Buttons in a view call the same gated tools, so a click is refused exactly as a tool call would be.

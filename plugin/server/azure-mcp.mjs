@@ -67594,7 +67594,8 @@ var StdioRpcClient = class {
 // dist/upstream/runner.js
 var UPSTREAM_VERSION = catalog_default.version;
 function upstreamMode() {
-  return (envValue("AZURE_MCP_TOOL_MODE") ?? "namespace").toLowerCase() === "all" ? "all" : "namespace";
+  const mode = (envValue("AZURE_MCP_TOOL_MODE") ?? "namespace").trim().toLowerCase();
+  return mode === "all" || mode === "both" ? mode : "namespace";
 }
 function upstreamEnabled() {
   return (envValue("AZURE_MCP_UPSTREAM") ?? "true").toLowerCase() !== "false";
@@ -67645,7 +67646,7 @@ function childEnv(profile) {
   return env;
 }
 function launchArgs() {
-  const args = [...LAUNCH.args, "server", "start", "--mode", upstreamMode()];
+  const args = [...LAUNCH.args, "server", "start", "--mode", upstreamMode() === "namespace" ? "namespace" : "all"];
   if (!isWriteMode())
     args.push("--read-only");
   const cloud = envValue("AZURE_CLOUD");
@@ -67813,11 +67814,15 @@ function upstreamCommand(name) {
 function upstreamCommandTier(name) {
   return COMMAND_TIERS.get(name);
 }
-function upstreamTools() {
-  return upstreamMode() === "all" ? ALL : NAMESPACE;
+var ROUTERS = NAMESPACE.filter((t) => !COMMAND_TIERS.has(t.name));
+var ROUTER_NAMES = new Set(ROUTERS.map((t) => t.name));
+function upstreamTools(mode = upstreamMode()) {
+  if (mode === "both")
+    return [...ROUTERS, ...ALL];
+  return mode === "all" ? ALL : NAMESPACE;
 }
-function classifyUpstreamCall(tool, args) {
-  if (upstreamMode() === "all")
+function classifyUpstreamCall(tool, args, mode = upstreamMode()) {
+  if (mode === "all" || mode === "both" && !ROUTER_NAMES.has(tool.name))
     return tierOf(tool.annotations, tool.name);
   if (args.command === void 0 || args.command === null || args.command === "")
     return "read";
@@ -67826,6 +67831,36 @@ function classifyUpstreamCall(tool, args) {
   const command = args.command.trim().toLowerCase();
   const tier = COMMAND_TIERS.get(command) ?? COMMAND_TIERS.get(`${tool.name}_${command}`) ?? "write";
   return tier === "read" && isSensitiveCommand(command) ? "write" : tier;
+}
+var firstSentence = (text) => (/^(.*?[.!?])(\s|$)/s.exec(text.trim())?.[1] ?? text).replace(/\s+/g, " ").slice(0, 300);
+function routeUpstreamCall(router, args) {
+  const service = upstreamServices().find((s) => s.name === router);
+  const asked = typeof args.command === "string" ? args.command.trim().toLowerCase() : "";
+  if (!asked) {
+    if (args.command !== void 0 && args.command !== null && args.command !== "")
+      throw new Error("command must be a string. Nothing was changed.");
+    return {
+      learn: {
+        service: router,
+        how: "Call again with command and parameters, or call the command as a tool of its own. learn: true with a command returns its full parameter schema.",
+        commands: (service?.commands ?? []).map((c) => {
+          const found = upstreamCommand(c.name);
+          const required2 = found?.inputSchema.required ?? [];
+          const optional2 = Object.keys(found?.inputSchema.properties ?? {}).filter((n) => !required2.includes(n));
+          return { command: c.name, tier: c.tier, description: firstSentence(found?.description ?? c.title), required: required2, optional: optional2 };
+        })
+      }
+    };
+  }
+  const name = [asked, `${router}_${asked}`].find((n) => COMMAND_TIERS.has(n));
+  if (!name)
+    throw new Error(`${asked} is not a command of ${router} in Microsoft's Azure MCP Server ${UPSTREAM_VERSION}. Call ${router} with learn: true to list its commands. Nothing was changed.`);
+  if (args.learn === true)
+    return { learn: { ...upstreamCommand(name) } };
+  const parameters = args.parameters ?? {};
+  if (typeof parameters !== "object" || Array.isArray(parameters))
+    throw new Error("parameters must be an object. Nothing was changed.");
+  return { name, args: parameters };
 }
 function passthroughSchema(schema) {
   const properties = { ...schema.properties ?? {}, profile: { type: "string", maxLength: 100, description: PROFILE_PARAM_DESCRIPTION } };
@@ -67862,21 +67897,30 @@ function registerUpstreamTools(server, ownTitles) {
     }
   });
   const taken = new Set(ownTitles);
-  const tools = upstreamTools();
+  const mode = upstreamMode();
+  const tools = upstreamTools(mode);
   for (const tool of tools) {
     const title = uniqueTitle(tool, taken);
     const inputSchema = passthroughSchema(tool.inputSchema);
     const callback = (async (args) => {
       const { profile: profileRef, ...rest } = args;
-      requireTier(tool.name, classifyUpstreamCall(tool, rest), "Microsoft marks this command destructive");
+      requireTier(tool.name, classifyUpstreamCall(tool, rest, mode), "Microsoft marks this command destructive");
+      let target = { name: tool.name, args: rest };
+      if (mode === "both" && ROUTER_NAMES.has(tool.name)) {
+        const routed = routeUpstreamCall(tool.name, rest);
+        if ("learn" in routed)
+          return { content: [{ type: "text", text: JSON.stringify(routed.learn, null, 2) }] };
+        target = routed;
+      }
       const profile = resolveProfile(typeof profileRef === "string" ? profileRef : void 0);
-      const result = await callUpstream(profile, tool.name, rest, TIMEOUT_MS);
+      const result = await callUpstream(profile, target.name, target.args, TIMEOUT_MS);
       return {
         ...result,
         content: Array.isArray(result.content) ? result.content : [{ type: "text", text: JSON.stringify(result) }]
       };
     });
     const upstreamAnnotations = tool.annotations ?? {};
+    const changes = COMMAND_TIERS.has(tool.name) && tierOf(tool.annotations, tool.name) !== "read";
     server.registerTool(tool.name, {
       title,
       description: `${tool.description}
@@ -67889,7 +67933,8 @@ function registerUpstreamTools(server, ownTitles) {
         destructiveHint: upstreamAnnotations.destructiveHint === true,
         idempotentHint: upstreamAnnotations.idempotentHint === true,
         openWorldHint: true
-      }
+      },
+      ...changes ? { _meta: { "anthropic/requiresUserInteraction": true } } : {}
     }, callback);
   }
   return tools.length;
@@ -68077,8 +68122,8 @@ boot((root, view) => {
         const parameters = {};
         body.querySelectorAll('[data-name]').forEach((el) => { const v = readValue(el); if (v !== undefined) parameters[el.dataset.name] = v; });
         view.values[name] = Object.fromEntries([...body.querySelectorAll('[data-name]')].map((el) => [el.dataset.name, el.value]));
-        const args = d.mode === 'all' ? parameters : { intent: 'run ' + name + ' from the Azure Services view', command: name, parameters };
-        return { parameters, tool: d.mode === 'all' ? name : s.name, args: { ...args, ...(view.profile ? { profile: view.profile } : {}) } };
+        const args = d.mode !== 'namespace' ? parameters : { intent: 'run ' + name + ' from the Azure Services view', command: name, parameters };
+        return { parameters, tool: d.mode !== 'namespace' ? name : s.name, args: { ...args, ...(view.profile ? { profile: view.profile } : {}) } };
       };
       const showCall = () => { try { const c = collect(); $('[data-call]', body).textContent = JSON.stringify({ tool: c.tool, arguments: c.args }, null, 2); } catch (e) { $('[data-call]', body).textContent = e.message; } };
       body.querySelectorAll('[data-name]').forEach((el) => { el.oninput = showCall; el.onchange = showCall; });
@@ -68343,10 +68388,10 @@ function registerAppViews(server) {
 // dist/instructions.js
 var SERVER_INSTRUCTIONS = `Microsoft Azure and Entra ID. Tools come in four kinds, and annotations say which:
 - read: List_*, Get_* (except Get_Key_Vault_Secret), Query_*, Resource_*, ARM_GET, Graph_GET, Az_CLI, Az_CLI_Help, Status_*. Safe to call freely and in parallel.
-- write: Start_*, Create_* (Create_Role_Assignment for Owner, Contributor, User Access Administrator and other roles that can grant access counts as destructive), Tag_Resource, Set_Key_Vault_Secret, and Get_Key_Vault_Secret (a credential read). They stay listed in read mode and refuse until AZURE_MODE=write; every call needs confirm: true.
+- write: Start_*, Create_* (Create_Role_Assignment for Owner, Contributor, User Access Administrator and other roles that can grant access counts as destructive), Tag_Resource, Set_Alert_State, Set_Key_Vault_Secret, and Get_Key_Vault_Secret (a credential read). They stay listed in read mode and refuse until AZURE_MODE=write; every call needs confirm: true.
 - destructive: Stop_*, Restart_*, Resize_VM, Delete_*, and DELETE through ARM_Request / Graph_Request. They also need AZURE_ALLOW_DESTRUCTIVE=true.
-- interactive: View_* render an MCP Apps view (tenants, estate overview, virtual machines, web apps, costs, resource explorer, security, locks and deployments, access (role assignments), Azure Services explorer). Buttons in a view call the same gated tools; every view has a tenant menu.
-- Microsoft's Azure MCP Server: the lower-case tools (storage, keyvault, aks, monitor, cosmos, sql, ...) are Microsoft's own, proxied one-to-one. In the default layout each takes { intent, command, parameters, learn }: call with learn=true first to see its commands and their parameters. Each call is gated by the command's tier, so read commands always work and writes need the same settings as above. Microsoft marks most of its changes (including VM and web app start/stop) destructive, and this server treats its reads of secrets, keys, app settings and App Configuration values as writes.
+- interactive: View_* render an MCP Apps view (tenants, estate overview, virtual machines, web apps, costs, resource explorer, security, locks and deployments, access (role assignments), fired alerts, network exposure, storage accounts, databases, containers, app credential expiry, Azure Services explorer). Buttons in a view call the same gated tools; every view has a tenant menu.
+- Microsoft's Azure MCP Server: the lower-case tools (storage, keyvault, aks, monitor, cosmos, sql, ...) are Microsoft's own, proxied one-to-one. The service tools take { intent, command, parameters, learn }: call with learn=true first to see the commands and their parameters. When single commands are listed too (storage_account_get, aks_cluster_get, ...), call those directly; it is the same command behind the same gate. Each call is gated by the command's tier, so read commands always work and writes need the same settings as above. Microsoft marks most of its changes (including VM and web app start/stop) destructive, and this server treats its reads of secrets, keys, app settings and App Configuration values as writes.
 - Overlap: where both exist, prefer the dedicated tool for lists, power operations and anything across tenants (Start_VM is a write; Microsoft's compute_vm_power-state is destructive), and use Microsoft's tool for depth inside one service (diagnostics, data-plane queries, deployments, Foundry, Advisor insights, Grafana dashboards). The azure://reference/api resource lists each dedicated tool's Microsoft equivalent.
 
 Tenants: every tool takes an optional profile (a configured profile name or its tenant id); omit it for the default. "cli" is the user's own az login. List_Tenant_Profiles shows what is configured; View_Tenants checks each identity.
