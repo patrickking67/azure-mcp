@@ -201,8 +201,8 @@ boot((root, view) => {
         const parameters = {};
         body.querySelectorAll('[data-name]').forEach((el) => { const v = readValue(el); if (v !== undefined) parameters[el.dataset.name] = v; });
         view.values[name] = Object.fromEntries([...body.querySelectorAll('[data-name]')].map((el) => [el.dataset.name, el.value]));
-        const args = d.mode === 'all' ? parameters : { intent: 'run ' + name + ' from the Azure Services view', command: name, parameters };
-        return { parameters, tool: d.mode === 'all' ? name : s.name, args: { ...args, ...(view.profile ? { profile: view.profile } : {}) } };
+        const args = d.mode !== 'namespace' ? parameters : { intent: 'run ' + name + ' from the Azure Services view', command: name, parameters };
+        return { parameters, tool: d.mode !== 'namespace' ? name : s.name, args: { ...args, ...(view.profile ? { profile: view.profile } : {}) } };
       };
       const showCall = () => { try { const c = collect(); $('[data-call]', body).textContent = JSON.stringify({ tool: c.tool, arguments: c.args }, null, 2); } catch (e) { $('[data-call]', body).textContent = e.message; } };
       body.querySelectorAll('[data-name]').forEach((el) => { el.oninput = showCall; el.onchange = showCall; });

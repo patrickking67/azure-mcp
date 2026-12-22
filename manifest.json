@@ -4,8 +4,8 @@
   "name": "azure",
   "display_name": "Azure",
   "version": "1.2.0",
-  "description": "Azure and Entra ID from Claude: Microsoft's Azure MCP Server one-to-one, 115 dedicated tools, the full Azure CLI, ten interactive views, 29 Azure workflow skills, and up to five tenants. Uses az login unless you add service principals; read-only until you open the write gate.",
-  "long_description": "Read and operate Microsoft Azure and Entra ID through your own account or through service principals in several tenants.\n\nMicrosoft's own Azure MCP Server (@azure/mcp 4.0.0-beta.10) ships inside this extension and every one of its tools is available under its own name: the same 74 service tools you get from `azmcp server start`, or all 578 individual commands if you switch the Microsoft tool layout to all. They run as the tenant you pick and pass through the same write gate as everything else.\n\nOn top of that come 115 dedicated tools for compute, networking, storage, databases, containers, Key Vault, monitoring, cost, security, locks, deployments, access (RBAC) and Entra ID, the Azure CLI one-to-one (Azure CLI Read, Azure CLI Run, Azure CLI Help), and ARM and Microsoft Graph escape hatches.\n\nAuthentication: by default your existing az login, so there is nothing to paste. Add up to five service principals (tenant id, client id, client secret) to work across tenants without the CLI; every tool takes an optional profile argument to choose one, and every view has a tenant menu. Secrets are stored in the OS keychain and never shown.\n\nTen interactive views render inside Claude: tenants, an estate overview, virtual machines and web apps with Start/Stop/Restart, costs, a resource explorer, security posture, locks and deployments with Add and Remove lock, access (who has which role where, privileged grants first) with Add and Remove, and an Azure Services explorer where you can search every Microsoft command, see which dedicated tool does the same job, fill in a generated form, run it and read list results as a table.\n\nWrites are real but gated. The connector starts read-only. Set Mode to write for creates and updates, and Allow destructive operations for deletes, stops, restarts and anything Microsoft marks destructive. Credential reads such as Key Vault secrets, App Service app settings and App Configuration values count as writes. Every operation is bounded by the RBAC and Graph permissions of the identity in use.\n\n29 Azure workflow skills ship inside the extension: Microsoft's Azure skills (prepare, validate, deploy, diagnostics, cost, compliance, reliability, RBAC, quotas, AKS, storage, messaging, Kusto, AI, Foundry, migration and more; MIT, github.com/microsoft/azure-skills) and this project's azure skill (which tool to use, tenants, the gates, and the routine for a safe change). Each is a prompt and a resource, and the List Azure Skills and Get Azure Skill tools let Claude find and read the right one during a task. Microsoft's skills call Microsoft's Azure MCP tools, which this extension serves under the same names.",
+  "description": "Azure and Entra ID from Claude: Microsoft's Azure MCP Server one-to-one, 122 dedicated tools, the full Azure CLI, 16 interactive views, 29 Azure workflow skills, and up to five tenants. Uses az login unless you add service principals; read-only until you open the write gate.",
+  "long_description": "Read and operate Microsoft Azure and Entra ID through your own account or through service principals in several tenants.\n\nMicrosoft's own Azure MCP Server (@azure/mcp 4.0.0-beta.10) ships inside this extension and every one of its tools is available under its own name: all 578 commands as tools of their own plus the service tools, 769 tools in total with this extension's own. Switch the Microsoft tool layout to namespace for a short list of 74 service tools instead. They run as the tenant you pick and pass through the same write gate as everything else.\n\nOn top of that come 122 dedicated tools for compute, networking, storage, databases, containers, Key Vault, monitoring, cost, security, locks, deployments, access (RBAC) and Entra ID, the Azure CLI one-to-one (Azure CLI Read, Azure CLI Run, Azure CLI Help), and ARM and Microsoft Graph escape hatches.\n\nAuthentication: by default your existing az login, so there is nothing to paste. Add up to five service principals (tenant id, client id, client secret) to work across tenants without the CLI; every tool takes an optional profile argument to choose one, and every view has a tenant menu. Secrets are stored in the OS keychain and never shown.\n\n16 interactive views render inside Claude: tenants, an estate overview, virtual machines and web apps with Start/Stop/Restart, costs, a resource explorer, security posture, locks and deployments with Add and Remove lock, access (who has which role where, privileged grants first) with Add and Remove, fired alerts with Acknowledge and Close, network exposure, storage accounts, databases, containers with AKS Start and Stop, app secret and certificate expiry, and an Azure Services explorer where you can search every Microsoft command, see which dedicated tool does the same job, fill in a generated form, run it and read list results as a table.\n\nWrites are real but gated. The connector starts read-only. Set Mode to write for creates and updates, and Allow destructive operations for deletes, stops, restarts and anything Microsoft marks destructive. Credential reads such as Key Vault secrets, App Service app settings and App Configuration values count as writes. Every operation is bounded by the RBAC and Graph permissions of the identity in use.\n\n29 Azure workflow skills ship inside the extension: Microsoft's Azure skills (prepare, validate, deploy, diagnostics, cost, compliance, reliability, RBAC, quotas, AKS, storage, messaging, Kusto, AI, Foundry, migration and more; MIT, github.com/microsoft/azure-skills) and this project's azure skill (which tool to use, tenants, the gates, and the routine for a safe change). Each is a prompt and a resource, and the List Azure Skills and Get Azure Skill tools let Claude find and read the right one during a task. Microsoft's skills call Microsoft's Azure MCP tools, which this extension serves under the same names.",
   "author": {
     "name": "Patrick King",
     "email": "patrickk@divergeit.com",
@@ -291,9 +291,9 @@
     "azure_mcp_tool_mode": {
       "type": "string",
       "title": "Microsoft tool layout",
-      "description": "namespace (Microsoft's default: one tool per Azure service, 74 tools) or all (every command as its own tool, 578).",
+      "description": "both (every command as its own tool, 578, plus the service tools Microsoft's skills name), all (the 578 commands only) or namespace (Microsoft's default: one tool per Azure service, 74; the shortest list). If a chat feels crowded, use namespace.",
       "required": false,
-      "default": "namespace"
+      "default": "both"
     },
     "az_path": {
       "type": "string",
@@ -704,6 +704,10 @@
       "description": "Run a KQL query against a Log Analytics workspace."
     },
     {
+      "name": "Set_Alert_State",
+      "description": "Set the user response of a fired Azure Monitor alert to Acknowledged, Closed or New."
+    },
+    {
       "name": "Az_CLI",
       "description": "Run any read-only Azure CLI command: every `az ..."
     },
@@ -754,6 +758,30 @@
     {
       "name": "View_Access",
       "description": "Interactive access board for one subscription: every Azure RBAC role assignment at and below it with the principal's name, the role, where it applies and whether the role is pri…"
+    },
+    {
+      "name": "View_Alerts",
+      "description": "Interactive board of fired Azure Monitor alerts: severity, whether the condition is still firing, the user response, the resource and the rule, unhandled and most severe first."
+    },
+    {
+      "name": "View_Network",
+      "description": "Interactive network exposure board: network security group rules that allow inbound traffic from the whole internet (remote administration and database ports flagged first), pub…"
+    },
+    {
+      "name": "View_Storage",
+      "description": "Interactive storage account board: SKU, kind, region and access tier, with the settings that weaken each account (anonymous blob access, HTTP, old TLS, open to all networks, acc…"
+    },
+    {
+      "name": "View_Databases",
+      "description": "Interactive database board across engines: Azure SQL, SQL Managed Instance, PostgreSQL, MySQL, Cosmos DB and Azure Cache for Redis, with version, state and the settings that wea…"
+    },
+    {
+      "name": "View_Containers",
+      "description": "Interactive container board: AKS clusters with power state, Kubernetes version and node count and Start and Stop buttons, Container Apps with running state and public address, a…"
+    },
+    {
+      "name": "View_App_Credentials",
+      "description": "Interactive expiry board for Entra ID app registrations: every client secret and certificate with its expiry, soonest first, and which have expired or expire soon."
     },
     {
       "name": "documentation",
@@ -1032,12 +1060,1144 @@
       "description": "Workbooks operations - Commands for managing Azure Workbooks resources and interactive data visualization dashboards."
     },
     {
+      "name": "acr_registry_list",
+      "description": "List Azure Container Registries in a subscription."
+    },
+    {
+      "name": "acr_registry_repository_list",
+      "description": "List repositories in Azure Container Registries."
+    },
+    {
+      "name": "adme_health_check",
+      "description": "Check an ADME/OSDU endpoint's health and connectivity."
+    },
+    {
+      "name": "adme_schema_get",
+      "description": "Get one ADME/OSDU schema by exact kind."
+    },
+    {
+      "name": "adme_schema_list",
+      "description": "List multiple ADME/OSDU schema descriptors."
+    },
+    {
+      "name": "adme_search",
+      "description": "Search ADME/OSDU records across one or more exact or wildcard kinds using indexed criteria."
+    },
+    {
+      "name": "adme_storage_record_fetch",
+      "description": "Fetch multiple ADME/OSDU records in one batch using known record IDs."
+    },
+    {
+      "name": "adme_storage_record_get",
+      "description": "Get one ADME/OSDU record by known record ID."
+    },
+    {
+      "name": "adme_storage_record_list",
+      "description": "List multiple ADME/OSDU record IDs for one kind."
+    },
+    {
+      "name": "adme_storage_record_version_list",
+      "description": "List only the versions of one ADME/OSDU record by known record ID."
+    },
+    {
+      "name": "advisor_insight_list",
+      "description": "Show Azure Advisor pre-aggregated insights for one Service Group, one subscription, or across all accessible Service Groups and subscriptions."
+    },
+    {
+      "name": "advisor_metadata_get",
+      "description": "Get Azure Advisor metadata for a specific recommendation type id."
+    },
+    {
+      "name": "advisor_metadata_list",
+      "description": "List the global Azure Advisor recommendation metadata catalog, also known as recommendation types."
+    },
+    {
+      "name": "advisor_recommendation_list",
+      "description": "List, show, or search individual Azure Advisor recommendations and their affected-resource details in a subscription or Azure Service Group."
+    },
+    {
+      "name": "advisor_recommendation_prevalidate",
+      "description": "Check whether affected resources for one selected Azure Advisor Cost/IdleResources recommendation type pass read-only pre-deletion validation."
+    },
+    {
+      "name": "advisor_recommendation_summary",
+      "description": "Summarize the key themes from Azure Advisor recommendation instances in a subscription or Azure service group using server-side counts, totals, rankings, and distributions."
+    },
+    {
+      "name": "advisor_recommendation_update",
+      "description": "Mark one Azure Advisor recommendation as completed, dismiss it because the risk is acceptable, postpone it until a requested future date and time, or reactivate it by setting New."
+    },
+    {
+      "name": "advisor_remediation_get",
+      "description": "Fix, resolve, or remediate a specific Azure Advisor recommendation type id."
+    },
+    {
+      "name": "advisor_servicegroupintelligence_get",
+      "description": "Get the current Azure Advisor status and criticality of Service Groups, showing which Service Groups are at risk, need attention, are critical or on track."
+    },
+    {
+      "name": "aks_cluster_get",
+      "description": "List/enumerate all AKS (Azure Kubernetes Service) clusters in a subscription."
+    },
+    {
+      "name": "aks_nodepool_get",
+      "description": "List/enumerate all AKS (Azure Kubernetes Service) node pools in a cluster."
+    },
+    {
+      "name": "amgmcp_cost_analysis",
+      "description": "Show Azure cost analysis."
+    },
+    {
+      "name": "amgmcp_dashboard_inspect",
+      "description": "Inspect a dashboard of Azure Monitor dashboards with Grafana, saved or built-in: its panels, their queries, or a JSONPath read of the raw JSON."
+    },
+    {
+      "name": "amgmcp_dashboard_search",
+      "description": "Search the dashboards of Azure Monitor dashboards with Grafana: the user's saved dashboards, which are Azure resources found with Azure Resource Graph, then the built-in dashboa…"
+    },
+    {
+      "name": "amgmcp_dashboard_update",
+      "description": "Change a saved dashboard of Azure Monitor dashboards with Grafana."
+    },
+    {
+      "name": "amgmcp_health_model_get_history",
+      "description": "Read how an entity of an Azure Monitor health model changed over time."
+    },
+    {
+      "name": "amgmcp_health_model_inspect",
+      "description": "Read an Azure Monitor health model as a graph: every entity's health state (Healthy, Degraded, Unhealthy or Unknown), its signals and the relationships along which states roll u…"
+    },
+    {
+      "name": "amgmcp_kusto_get_metadata",
+      "description": "Get the metadata of Azure Data Explorer (Kusto) clusters, as the signed-in user."
+    },
+    {
+      "name": "amgmcp_kusto_query",
+      "description": "Query data in an Azure Data Explorer (Kusto) cluster, as the signed-in user."
+    },
+    {
+      "name": "amgmcp_log_analytics_list_tables",
+      "description": "List the tables of a Log Analytics workspace that took in data in the last 30 days (from its Usage table), with each table's plan (Analytics, Basic or Auxiliary), readWith, the …"
+    },
+    {
+      "name": "amgmcp_log_analytics_search",
+      "description": "Run a KQL query on a Log Analytics workspace through the Log Analytics search API, which reads tables on every plan: Analytics, Basic and Auxiliary."
+    },
+    {
+      "name": "amgmcp_prometheus_list_label_names",
+      "description": "List label names in a Prometheus datasource."
+    },
+    {
+      "name": "amgmcp_prometheus_list_metric_names",
+      "description": "List metric names from a Prometheus datasource."
+    },
+    {
+      "name": "amgmcp_prometheus_list_workspaces",
+      "description": "List the Azure Monitor workspaces the signed-in user can read in Azure, by name, at most 200."
+    },
+    {
+      "name": "amgmcp_prometheus_query",
+      "description": "WORKFLOW: amgmcp_prometheus_list_workspaces -> amgmcp_prometheus_list_metric_names -> amgmcp_prometheus_list_label_names -> amgmcp_prometheus_query."
+    },
+    {
+      "name": "amgmcp_query_activity_log",
+      "description": "Query Azure Activity Log to investigate management-plane operations (creates, deletes, updates, RBAC changes, deployments, etc.) on Azure resources."
+    },
+    {
+      "name": "amgmcp_query_application_insights_trace",
+      "description": "Query Application Insights Trace through Grafana Azure Monitor data source."
+    },
+    {
+      "name": "amgmcp_query_azure_subscriptions",
+      "description": "List all the Azure subscriptions that the identity of the Grafana Azure Monitor data source can access: the data source's own identity, such as a managed identity, or the signed…"
+    },
+    {
+      "name": "amgmcp_query_resource_graph",
+      "description": "Query Azure Resource Graph (ARG) through Grafana Azure Monitor data source."
+    },
+    {
+      "name": "amgmcp_query_resource_health",
+      "description": "Query Azure Resource Health availability status for a subscription, resource group, or single resource."
+    },
+    {
+      "name": "amgmcp_query_resource_health_events",
+      "description": "Query Azure Resource Health service-health events (service issues, planned maintenance, health advisories, security advisories, RCAs, emerging issues, billing events) at subscri…"
+    },
+    {
+      "name": "amgmcp_query_resource_log",
+      "description": "Query Azure Resource Log through Grafana Azure Monitor data source."
+    },
+    {
+      "name": "amgmcp_query_resource_metric",
+      "description": "Query Azure Resource Metric values for one or more resources (up to 100) through Grafana Azure Monitor data source."
+    },
+    {
+      "name": "amgmcp_query_resource_metric_definition",
+      "description": "Query Azure Resource Metric Definitions through Grafana Azure Monitor data source."
+    },
+    {
+      "name": "appconfig_account_list",
+      "description": "List all App Configuration stores in a subscription."
+    },
+    {
+      "name": "appconfig_kv_delete",
+      "description": "Delete a key-value pair from an App Configuration store."
+    },
+    {
+      "name": "appconfig_kv_get",
+      "description": "Gets key-values in an App Configuration store."
+    },
+    {
+      "name": "appconfig_kv_lock_set",
+      "description": "Sets the lock state of a key-value in an App Configuration store."
+    },
+    {
+      "name": "appconfig_kv_set",
+      "description": "Set a key-value setting in an App Configuration store."
+    },
+    {
+      "name": "applens_resource_diagnose",
+      "description": "Get diagnostic help from App Lens for Azure application and service issues to identify what's wrong with a service."
+    },
+    {
+      "name": "applicationinsights_recommendation_list",
+      "description": "List Application Insights Code Optimization Recommendations in a subscription."
+    },
+    {
+      "name": "appservice_database_add",
+      "description": "Add a database connection for an App Service using connection string for an existing database."
+    },
+    {
+      "name": "appservice_webapp_change-state",
+      "description": "Updates the running state of an Azure App Service web app using one of the following states: - \"start\": Starts a stopped web app."
+    },
+    {
+      "name": "appservice_webapp_deployment_get",
+      "description": "Retrieves detailed information about Azure App Service web app deployments, including deployment name, if deployment is actively happening, when the deployment started and ended…"
+    },
+    {
+      "name": "appservice_webapp_diagnostic_diagnose",
+      "description": "Runs a specific diagnostic detector on an App Service Web App to troubleshoot issues with performance, availability, configuration, or errors."
+    },
+    {
+      "name": "appservice_webapp_diagnostic_list",
+      "description": "Lists all available diagnostic detectors for an App Service Web App."
+    },
+    {
+      "name": "appservice_webapp_get",
+      "description": "Retrieves detailed information about Azure App Service web apps, including app name, resource group, location, state, hostnames, etc."
+    },
+    {
+      "name": "appservice_webapp_settings_get-appsettings",
+      "description": "Retrieves the application settings for an App Service web app, returning key-value pairs that represent the setting."
+    },
+    {
+      "name": "appservice_webapp_settings_update-appsettings",
+      "description": "Updates the application setting for an App Service web app."
+    },
+    {
+      "name": "arm_cancel_deployment",
+      "description": "Cancels an ongoing ARM template deployment."
+    },
+    {
+      "name": "arm_create_deployment",
+      "description": "Creates an Azure resource deployment on behalf of the user."
+    },
+    {
+      "name": "arm_create_or_update_resource",
+      "description": "Performs a PUT operation for a single Azure resource."
+    },
+    {
+      "name": "arm_create_or_update_resource_group",
+      "description": "Creates or updates a resource group in the specified Azure subscription."
+    },
+    {
+      "name": "arm_execute_query",
+      "description": "Execute an Azure Resource Graph query, and return the results."
+    },
+    {
+      "name": "arm_execute_resource_action",
+      "description": "Performs a POST action on a single Azure resource."
+    },
+    {
+      "name": "arm_generate_query",
+      "description": "Generate an Azure Resource Graph query from a natural language prompt."
+    },
+    {
+      "name": "arm_get_async_operation_status",
+      "description": "Used to poll the status of a long-running ARM operation until the operation is complete."
+    },
+    {
+      "name": "arm_get_deployment_status",
+      "description": "Used to get the current status of an ARM template deployment."
+    },
+    {
+      "name": "arm_get_pricesheet_status",
+      "description": "Poll the pricesheet download operation status URL returned by start_pricesheet_download."
+    },
+    {
+      "name": "arm_get_resource",
+      "description": "Performs a GET operation for a single Azure resource and returns its current ARM representation."
+    },
+    {
+      "name": "arm_get_resource_action_schema",
+      "description": "Retrieves the JSON schema for the request body of a resource action (e.g."
+    },
+    {
+      "name": "arm_get_resource_type_schema",
+      "description": "Retrieves the JSON schema for a given Azure resource type and API version."
+    },
+    {
+      "name": "arm_get_retail_prices",
+      "description": "Look up Azure retail (public/pay-as-you-go) pricing for any service, SKU, and region."
+    },
+    {
+      "name": "arm_list_resource_and_action_types",
+      "description": "Retrieves the available resource types and their latest API versions, along with any resource actions (e.g."
+    },
+    {
+      "name": "arm_query_aks_costs",
+      "description": "Query AKS (Azure Kubernetes Service) container-level cost data, broken down by Cluster, Namespace, UtilizationBucket (Idle/Service/System/Unallocated), ServiceCategory (Compute/…"
+    },
+    {
+      "name": "arm_query_costs",
+      "description": "Query Azure cost and usage data."
+    },
+    {
+      "name": "arm_start_pricesheet_download",
+      "description": "Start an asynchronous pricesheet download for a billing scope."
+    },
+    {
+      "name": "arm_validate_query",
+      "description": "Validate an Azure Resource Graph query for syntax and structure."
+    },
+    {
+      "name": "arm_whatif_deployment",
+      "description": "Returns changes that will be made by the deployment if executed at the scope of the resource group."
+    },
+    {
+      "name": "azurebackup_backup_status",
+      "description": "Checks the backup status of an Azure resource and returns whether it is protected, along with vault and policy details."
+    },
+    {
+      "name": "azurebackup_container_get",
+      "description": "Retrieves a single Recovery Services vault (RSV) protection container by name or by storage account."
+    },
+    {
+      "name": "azurebackup_container_list-available",
+      "description": "Lists storage accounts that a Recovery Services vault can register as Azure File share backup containers."
+    },
+    {
+      "name": "azurebackup_container_refresh",
+      "description": "Triggers the RSV RefreshContainers (discovery) operation on a Recovery Services vault."
+    },
+    {
+      "name": "azurebackup_container_register",
+      "description": "Registers an Azure Storage account as an Azure File share backup container in a Recovery Services vault."
+    },
+    {
+      "name": "azurebackup_disasterrecovery_enable-crr",
+      "description": "Enables Cross-Region Restore on a GRS-enabled vault."
+    },
+    {
+      "name": "azurebackup_governance_find-unprotected",
+      "description": "Scans the subscription to find Azure resources that are not currently protected by any backup policy using two-level discovery: (1) ARM resource enumeration finds top-level unpr…"
+    },
+    {
+      "name": "azurebackup_governance_immutability",
+      "description": "Configures the immutability state for a backup vault."
+    },
+    {
+      "name": "azurebackup_governance_soft-delete",
+      "description": "Configures the soft delete settings for a backup vault."
+    },
+    {
+      "name": "azurebackup_job_get",
+      "description": "Retrieves backup job information."
+    },
+    {
+      "name": "azurebackup_operation_get",
+      "description": "Gets asynchronous operation status for a Recovery Services vault (RSV only; not DPP)."
+    },
+    {
+      "name": "azurebackup_policy_create",
+      "description": "Creates a backup policy for a specified workload type with schedule and retention rules."
+    },
+    {
+      "name": "azurebackup_policy_get",
+      "description": "Retrieves backup policy information."
+    },
+    {
+      "name": "azurebackup_policy_update",
+      "description": "Updates an existing RSV backup policy, preserving omitted settings."
+    },
+    {
+      "name": "azurebackup_protectableitem_inquire",
+      "description": "Triggers discovery (inquiry) of backup-able items inside a registered RSV protection container, such as the Azure File shares in a registered storage account."
+    },
+    {
+      "name": "azurebackup_protectableitem_list",
+      "description": "Lists items that can be backed up (protectable items) in a Recovery Services vault, such as SQL databases and SAP HANA databases discovered on registered VMs, and Azure File sha…"
+    },
+    {
+      "name": "azurebackup_protecteditem_get",
+      "description": "Retrieves the complete protected-item representation returned by Azure Backup."
+    },
+    {
+      "name": "azurebackup_protecteditem_protect",
+      "description": "Enables or configures backup protection for an Azure resource by creating a protected item or backup instance."
+    },
+    {
+      "name": "azurebackup_protecteditem_undelete",
+      "description": "Undeletes or restores a soft-deleted backup item to an active protection state."
+    },
+    {
+      "name": "azurebackup_protecteditem_update-protection",
+      "description": "Updates the backup configuration of an already-protected Azure IaaS VM."
+    },
+    {
+      "name": "azurebackup_recoverypoint_get",
+      "description": "Retrieves recovery point information for a protected item."
+    },
+    {
+      "name": "azurebackup_resourceguard_create",
+      "description": "Creates a Microsoft.DataProtection/resourceGuards resource used to protect Azure Backup vaults (both Recovery Services and Backup vaults) via Multi-User Authorization (MUA)."
+    },
+    {
+      "name": "azurebackup_resourceguard_delete",
+      "description": "Deletes a Resource Guard (Microsoft.DataProtection/resourceGuards)."
+    },
+    {
+      "name": "azurebackup_resourceguard_get",
+      "description": "Retrieves a specific Resource Guard by name, or lists Resource Guards (in a resource group if --resource-group is provided, otherwise across the subscription)."
+    },
+    {
+      "name": "azurebackup_security_configure-encryption",
+      "description": "Configures Customer-Managed Key (CMK) encryption on a vault using a key from Azure Key Vault."
+    },
+    {
+      "name": "azurebackup_security_disable-mua",
+      "description": "Disables Multi-User Authorization (MUA) on a vault by unlinking its Resource Guard."
+    },
+    {
+      "name": "azurebackup_security_enable-mua",
+      "description": "Enables Multi-User Authorization (MUA) on a vault by linking a Resource Guard."
+    },
+    {
+      "name": "azurebackup_vault_create",
+      "description": "Creates a new backup vault."
+    },
+    {
+      "name": "azurebackup_vault_get",
+      "description": "Retrieves backup vault information."
+    },
+    {
+      "name": "azurebackup_vault_privateendpoint_approve-reject",
+      "description": "Approves or rejects a pending Private Endpoint Connection (PEC) on a Recovery Services vault (RSV)."
+    },
+    {
+      "name": "azurebackup_vault_privateendpoint_create",
+      "description": "Creates a Private Endpoint (v2 experience) for a Recovery Services vault (RSV) in a customer VNet subnet."
+    },
+    {
+      "name": "azurebackup_vault_privateendpoint_delete",
+      "description": "Deletes a Private Endpoint Connection (PEC) from a Recovery Services vault (RSV)."
+    },
+    {
+      "name": "azurebackup_vault_privateendpoint_get",
+      "description": "Retrieves Private Endpoint Connections (PECs) attached to a Recovery Services vault (RSV)."
+    },
+    {
+      "name": "azurebackup_vault_update",
+      "description": "Updates vault-level settings including storage redundancy, soft delete, immutability, managed identity (system- and user-assigned), and public network access."
+    },
+    {
+      "name": "azuremigrate_platformlandingzone_getguidance",
+      "description": "Get how-to guidance for modifying, configuring, or customizing an existing Platform Landing Zone."
+    },
+    {
+      "name": "azuremigrate_platformlandingzone_request",
+      "description": "Generate and download platform landing zone configurations for Azure Migrate projects."
+    },
+    {
+      "name": "azureterraform_avm_get",
+      "description": "Retrieves the documentation (README.md) for a specific version of an Azure Verified Module (AVM)."
+    },
+    {
+      "name": "azureterraform_avm_list",
+      "description": "Retrieves all available Azure Verified Modules (AVM) for Terraform, including both resource modules (avm-res-*) and pattern modules (avm-ptn-*)."
+    },
+    {
+      "name": "azureterraform_avm_versions",
+      "description": "Retrieves all available versions of a specified Azure Verified Module (AVM)."
+    },
+    {
+      "name": "azureterraform_azapi_get",
+      "description": "Retrieves AzAPI Terraform provider documentation and schema for an Azure resource type named in ARM namespace format, such as Microsoft.Storage/storageAccounts, Microsoft.Networ…"
+    },
+    {
+      "name": "azureterraform_aztfexport_query",
+      "description": "Generates an aztfexport command to export Azure resources matching an Azure Resource Graph query to Terraform configuration."
+    },
+    {
+      "name": "azureterraform_aztfexport_resource",
+      "description": "Export one existing Azure resource to Terraform configuration by generating an Azure Export for Terraform (aztfexport) command."
+    },
+    {
+      "name": "azureterraform_aztfexport_resourcegroup",
+      "description": "Export an existing Azure resource group to Terraform configuration by generating an Azure Export for Terraform (aztfexport) command."
+    },
+    {
+      "name": "azureterraform_azurerm_get",
+      "description": "Retrieves AzureRM Terraform provider documentation and schema for a Terraform resource type or data source whose name starts with the azurerm_ prefix, such as azurerm_virtual_ne…"
+    },
+    {
+      "name": "azureterraform_conftest_plan",
+      "description": "Generates a conftest command to validate an already generated Terraform plan JSON file (tfplan.json) against Azure policies."
+    },
+    {
+      "name": "azureterraform_conftest_workspace",
+      "description": "Generates a conftest command to validate the Terraform .tf source files in a workspace folder against Azure policies."
+    },
+    {
+      "name": "azureterraformbestpractices_get",
+      "description": "Returns Terraform best practices for Azure."
+    },
+    {
+      "name": "bicepschema_get",
+      "description": "Provides the Bicep schema definition of any Azure resource type (latest service version)."
+    },
+    {
+      "name": "cloudarchitect_design",
+      "description": "Recommends architecture design for cloud services/apps/solutions, such as: file storage, banking, video streaming, e-commerce, SaaS, and more."
+    },
+    {
+      "name": "communication_email_send",
+      "description": "Send emails to one or multiple recipients to the given email-address."
+    },
+    {
+      "name": "communication_sms_send",
+      "description": "Sends SMS messages to one or more recipients to the given phone-number."
+    },
+    {
+      "name": "compute_disk_create",
+      "description": "Creates a new Azure managed disk in the specified resource group."
+    },
+    {
+      "name": "compute_disk_delete",
+      "description": "Deletes an Azure managed disk from the specified resource group."
+    },
+    {
+      "name": "compute_disk_get",
+      "description": "Lists available Azure managed disks or retrieves detailed information about a specific disk."
+    },
+    {
+      "name": "compute_disk_update",
+      "description": "Updates or modifies properties of an existing Azure managed disk that was previously created."
+    },
+    {
+      "name": "compute_vm_create",
+      "description": "Create, deploy, or provision a single Azure Virtual Machine (VM) with its OS disk."
+    },
+    {
+      "name": "compute_vm_delete",
+      "description": "Delete, remove, or destroy an Azure Virtual Machine (VM) permanently."
+    },
+    {
+      "name": "compute_vm_get",
+      "description": "List or get all Azure Virtual Machines (VMs) in a subscription, or query VMs in a specific resource group."
+    },
+    {
+      "name": "compute_vm_power-state",
+      "description": "Deallocate, start, stop, power on, power off, or restart an Azure Virtual Machine (VM) to change its running state."
+    },
+    {
+      "name": "compute_vm_update",
+      "description": "Update, modify, or reconfigure an existing Azure Virtual Machine (VM) configuration."
+    },
+    {
+      "name": "compute_vmss_create",
+      "description": "Create, deploy, or provision a new Azure Virtual Machine Scale Set (VMSS) for running multiple identical VM instances."
+    },
+    {
+      "name": "compute_vmss_delete",
+      "description": "Delete, remove, or destroy an Azure Virtual Machine Scale Set (VMSS) and all its VM instances."
+    },
+    {
+      "name": "compute_vmss_get",
+      "description": "List, show, or get Azure Virtual Machine Scale Sets (VMSS) and their instances in a subscription or resource group."
+    },
+    {
+      "name": "compute_vmss_update",
+      "description": "Update, modify, or reconfigure an existing Azure Virtual Machine Scale Set (VMSS)."
+    },
+    {
+      "name": "confidentialledger_entries_append",
+      "description": "Appends a tamper-proof entry to a Confidential Ledger instance and returns the transaction identifier."
+    },
+    {
+      "name": "confidentialledger_entries_get",
+      "description": "Retrieves the Confidential Ledger entry and its recorded contents for the specified transaction ID, optionally scoped to a collection."
+    },
+    {
+      "name": "containerapps_list",
+      "description": "List Azure Container Apps in a subscription."
+    },
+    {
+      "name": "cosmos_database_container_item_get",
+      "description": "Get a single Cosmos DB document by its id in the specified database and container."
+    },
+    {
+      "name": "cosmos_database_container_item_list-recent",
+      "description": "Retrieve the most recently modified documents from a Cosmos DB container, ordered by the system timestamp (_ts) in descending order."
+    },
+    {
+      "name": "cosmos_database_container_item_query",
+      "description": "List items from a Cosmos DB container by specifying the account name, database name, and container name, optionally providing a custom SQL query to filter results."
+    },
+    {
+      "name": "cosmos_database_container_item_text-search",
+      "description": "Retrieve the TOP N documents in a Cosmos DB container where a given --search-property matches a provided --search-phrase using the Cosmos FullTextContains function."
+    },
+    {
+      "name": "cosmos_database_container_item_vector-search",
+      "description": "Retrieve the TOP N documents in a Cosmos DB container most similar to a given --search-text using the Cosmos VectorDistance function on the provided --vector-property."
+    },
+    {
+      "name": "cosmos_database_container_schema_infer",
+      "description": "Infer an approximate schema for a Cosmos DB container by sampling documents and reporting the top-level properties along with their inferred types and the number of sampled docu…"
+    },
+    {
+      "name": "cosmos_list",
+      "description": "List Cosmos DB accounts, databases, or containers."
+    },
+    {
+      "name": "datadog_monitoredresources_list",
+      "description": "List monitored resources in Datadog for a datadog resource taken as input from the user."
+    },
+    {
+      "name": "deploy_app_logs_get",
+      "description": "Shows application logs for Azure Developer CLI (azd) deployed applications from their associated Log Analytics workspace."
+    },
+    {
+      "name": "deploy_architecture_diagram_generate",
+      "description": "Generates a Mermaid architecture diagram showing recommended Azure services and their connections for an application."
+    },
+    {
+      "name": "deploy_iac_rules_get",
+      "description": "Retrieves curated IaC rules and best practices for creating Bicep or Terraform files compatible with Azure Developer CLI (azd) or Azure CLI deployments."
+    },
+    {
+      "name": "deploy_pipeline_guidance_get",
+      "description": "Provides the recommended Azure-specific rules for generating CI/CD pipeline files (GitHub Actions or Azure DevOps) for deploying to Azure."
+    },
+    {
+      "name": "deploy_plan_get",
+      "description": "Retrieves an Azure-specific deployment plan template for deploying an application to Azure using deployment options provided by the caller."
+    },
+    {
+      "name": "deviceprovisioning_onboarding_validate",
+      "description": "Validate an existing Azure Device Provisioning Service individual enrollment or enrollment group, optionally assessing a bounded manifest of up to 10 devices against the selecte…"
+    },
+    {
+      "name": "deviceprovisioning_service_get",
+      "description": "Get an Azure Device Provisioning Service instance by name in a resource group."
+    },
+    {
+      "name": "deviceregistry_namespace_list",
+      "description": "Lists Azure Device Registry namespaces in a subscription or resource group."
+    },
+    {
+      "name": "error_troubleshooting",
+      "description": "Returns instructions for diagnosing errors from Azure Developer CLI (azd) commands and provides step-by-step troubleshooting instructions."
+    },
+    {
+      "name": "eventgrid_events_publish",
+      "description": "Publish custom events to Event Grid topics for event-driven architectures."
+    },
+    {
+      "name": "eventgrid_subscription_list",
+      "description": "Show all available Event Grid subscriptions with optional topic filtering."
+    },
+    {
+      "name": "eventgrid_topic_list",
+      "description": "List Event Grid topics in an Azure subscription or resource group."
+    },
+    {
+      "name": "eventhubs_eventhub_consumergroup_delete",
+      "description": "Delete a Consumer Group."
+    },
+    {
+      "name": "eventhubs_eventhub_consumergroup_get",
+      "description": "Get consumer groups from Azure Event Hub."
+    },
+    {
+      "name": "eventhubs_eventhub_consumergroup_update",
+      "description": "Create or Update a Consumer Group."
+    },
+    {
+      "name": "eventhubs_eventhub_delete",
+      "description": "Delete an Event Hub from an Azure Event Hubs namespace."
+    },
+    {
+      "name": "eventhubs_eventhub_get",
+      "description": "Get Event Hubs from Azure namespace."
+    },
+    {
+      "name": "eventhubs_eventhub_update",
+      "description": "Create or update an Event Hub within an Azure Event Hubs namespace."
+    },
+    {
+      "name": "eventhubs_namespace_delete",
+      "description": "Delete Event Hubs namespace."
+    },
+    {
+      "name": "eventhubs_namespace_get",
+      "description": "Get Event Hubs namespaces from Azure."
+    },
+    {
+      "name": "eventhubs_namespace_update",
+      "description": "Create or Update a Namespace."
+    },
+    {
       "name": "extension_cli_generate",
       "description": "Generate Azure CLI (az) commands used to accomplish a goal described by the user."
     },
     {
       "name": "extension_cli_install",
       "description": "Provide installation instructions for Azure CLI (az), Azure Developer CLI (azd), and Azure Functions Core Tools CLI (func)."
+    },
+    {
+      "name": "fileshares_fileshare_check-name-availability",
+      "description": "Check if a file share name is available in the specified location in the subscription."
+    },
+    {
+      "name": "fileshares_fileshare_create",
+      "description": "Create a new Azure managed file share resource in a resource group."
+    },
+    {
+      "name": "fileshares_fileshare_delete",
+      "description": "Delete a file share (Microsoft Azure MCP Server 4.0.0-beta.10, proxied."
+    },
+    {
+      "name": "fileshares_fileshare_get",
+      "description": "Get details of a specific Azure File Share or list Azure File Shares in a subscription or resource group."
+    },
+    {
+      "name": "fileshares_fileshare_peconnection_get",
+      "description": "Get details of a specific private endpoint connection or list all private endpoint connections for a file share."
+    },
+    {
+      "name": "fileshares_fileshare_peconnection_update",
+      "description": "Update the state of a private endpoint connection for a file share."
+    },
+    {
+      "name": "fileshares_fileshare_snapshot_create",
+      "description": "Create a snapshot of an Azure managed file share."
+    },
+    {
+      "name": "fileshares_fileshare_snapshot_delete",
+      "description": "Delete a file share snapshot permanently."
+    },
+    {
+      "name": "fileshares_fileshare_snapshot_get",
+      "description": "Get details of a specific file share snapshot or list all snapshots."
+    },
+    {
+      "name": "fileshares_fileshare_snapshot_update",
+      "description": "Update properties and metadata of an Azure managed file share snapshot, such as tags or retention policies."
+    },
+    {
+      "name": "fileshares_fileshare_update",
+      "description": "Update an existing Azure managed file share resource."
+    },
+    {
+      "name": "fileshares_limits",
+      "description": "Get Azure File Shares service limits and provisioning constants for a subscription and location, including supported file share counts, storage, IOPS, and throughput ranges."
+    },
+    {
+      "name": "fileshares_rec",
+      "description": "Get provisioning parameter recommendations for a file share based on desired storage size (Microsoft Azure MCP Server 4.0.0-beta.10, proxied."
+    },
+    {
+      "name": "fileshares_usage",
+      "description": "Get file share usage data for a subscription and location (Microsoft Azure MCP Server 4.0.0-beta.10, proxied."
+    },
+    {
+      "name": "foundry_agent_container_control",
+      "description": "Manages hosted agent container lifecycle."
+    },
+    {
+      "name": "foundry_agent_container_status_get",
+      "description": "Gets the current status of a hosted agent container."
+    },
+    {
+      "name": "foundry_agent_definition_schema_get",
+      "description": "Returns the complete JSON schema for agent definitions including all tool types."
+    },
+    {
+      "name": "foundry_agent_delete",
+      "description": "Permanently deletes an agent from an Microsoft Foundry Project."
+    },
+    {
+      "name": "foundry_agent_get",
+      "description": "List all agents in a Microsoft Foundry Project, or get a specific agent if an agent name is provided."
+    },
+    {
+      "name": "foundry_agent_insights_get",
+      "description": "Get one page of Agent Insights generated for a Microsoft Foundry agent."
+    },
+    {
+      "name": "foundry_agent_invoke",
+      "description": "Sends a message to an agent and gets a response."
+    },
+    {
+      "name": "foundry_agent_update",
+      "description": "Creates, updates, or clones an agent in an Microsoft Foundry Project, returning the serialized AgentRecord of the updated agent as a string."
+    },
+    {
+      "name": "foundry_continuous_eval_create",
+      "description": "Enable or update continuous evaluation for an agent."
+    },
+    {
+      "name": "foundry_continuous_eval_delete",
+      "description": "Delete continuous evaluation configuration for an agent."
+    },
+    {
+      "name": "foundry_continuous_eval_get",
+      "description": "Get continuous evaluation configuration for an agent."
+    },
+    {
+      "name": "foundry_data_generation_job_cancel",
+      "description": "Cancels a data generation job."
+    },
+    {
+      "name": "foundry_data_generation_job_create",
+      "description": "Starts a standalone data generation job for evaluation or fine-tuning data."
+    },
+    {
+      "name": "foundry_data_generation_job_delete",
+      "description": "Deletes a data generation job."
+    },
+    {
+      "name": "foundry_data_generation_job_get",
+      "description": "Gets one data generation job by ID, or lists data generation jobs when jobId is omitted."
+    },
+    {
+      "name": "foundry_evaluation_agent_batch_eval_create",
+      "description": "Create an agent-target batch evaluation in an Azure AI Project."
+    },
+    {
+      "name": "foundry_evaluation_agent_traces_batch_eval_create",
+      "description": "Create a multi-turn conversation batch evaluation over recent traces sampled from an agent."
+    },
+    {
+      "name": "foundry_evaluation_comparison_create",
+      "description": "Create an Evaluation Comparison Insight in a Microsoft Foundry Project."
+    },
+    {
+      "name": "foundry_evaluation_comparison_get",
+      "description": "List all comparisons of evaluations within a group in the Microsoft Foundry Project."
+    },
+    {
+      "name": "foundry_evaluation_dataset_batch_eval_create",
+      "description": "Create a dataset-target batch evaluation in an Azure AI Project."
+    },
+    {
+      "name": "foundry_evaluation_dataset_create",
+      "description": "Create or update a dataset version in a Microsoft Foundry Project."
+    },
+    {
+      "name": "foundry_evaluation_dataset_get",
+      "description": "Get a dataset by name and version in a Microsoft Foundry Project, or list all datasets in the project if no name is provided."
+    },
+    {
+      "name": "foundry_evaluation_dataset_sas_url_get",
+      "description": "Get a short-lived SAS URL for downloading a dataset version's content by dataset name from a Microsoft Foundry Project."
+    },
+    {
+      "name": "foundry_evaluation_dataset_versions_get",
+      "description": "List all versions of a specific dataset in a Microsoft Foundry Project."
+    },
+    {
+      "name": "foundry_evaluation_get",
+      "description": "List evaluation groups or runs in the Microsoft Foundry Project."
+    },
+    {
+      "name": "foundry_evaluation_suite_create",
+      "description": "Creates an evaluation suite version that can group datasets, target agents, and evaluators."
+    },
+    {
+      "name": "foundry_evaluation_suite_delete",
+      "description": "Deletes an evaluation suite version."
+    },
+    {
+      "name": "foundry_evaluation_suite_generation_job_cancel",
+      "description": "Cancels an evaluation suite generation job."
+    },
+    {
+      "name": "foundry_evaluation_suite_generation_job_create",
+      "description": "Starts an evaluation suite generation job."
+    },
+    {
+      "name": "foundry_evaluation_suite_generation_job_delete",
+      "description": "Deletes an evaluation suite generation job."
+    },
+    {
+      "name": "foundry_evaluation_suite_generation_job_get",
+      "description": "Gets one evaluation suite generation job by ID, or lists jobs when jobId is omitted."
+    },
+    {
+      "name": "foundry_evaluation_suite_get",
+      "description": "Gets an evaluation suite version, lists versions for a suite, or lists suites when suiteName is omitted."
+    },
+    {
+      "name": "foundry_evaluation_suite_run",
+      "description": "Starts an evaluation suite run."
+    },
+    {
+      "name": "foundry_evaluation_suite_update",
+      "description": "Updates cosmetic fields on an evaluation suite version: displayName, description, and tags."
+    },
+    {
+      "name": "foundry_evaluation_traces_batch_eval_create",
+      "description": "Create a multi-turn conversation batch evaluation over existing trace data selected by explicit conversation IDs or W3C trace IDs."
+    },
+    {
+      "name": "foundry_evaluator_catalog_create",
+      "description": "Creates a custom evaluator (prompt or code type only) in the evaluator catalog."
+    },
+    {
+      "name": "foundry_evaluator_catalog_delete",
+      "description": "Deletes a specific version of a custom evaluator from the evaluator catalog."
+    },
+    {
+      "name": "foundry_evaluator_catalog_get",
+      "description": "Gets evaluators from the project's evaluator catalog."
+    },
+    {
+      "name": "foundry_evaluator_catalog_update",
+      "description": "Updates an existing custom evaluator's metadata in the evaluator catalog, or creates a new HITL-edited evaluator version when createNewVersion is true."
+    },
+    {
+      "name": "foundry_evaluator_generation_job_cancel",
+      "description": "Cancels an evaluator generation job."
+    },
+    {
+      "name": "foundry_evaluator_generation_job_create",
+      "description": "Starts an adaptive evaluator generation job."
+    },
+    {
+      "name": "foundry_evaluator_generation_job_get",
+      "description": "Gets one evaluator generation job by ID, or lists evaluator generation jobs when jobId is omitted."
+    },
+    {
+      "name": "foundry_model_benchmark_get",
+      "description": "Fetch benchmark data for Microsoft Foundry models."
+    },
+    {
+      "name": "foundry_model_benchmark_subset_get",
+      "description": "Gets benchmark data for a given pairs of model names and versions."
+    },
+    {
+      "name": "foundry_model_catalog_list",
+      "description": "List models from the Microsoft Foundry Model Catalog."
+    },
+    {
+      "name": "foundry_model_deploy",
+      "description": "DEPRECATED: use 'model_deploy_azure_direct_model' instead."
+    },
+    {
+      "name": "foundry_model_deploy_azure_direct_model",
+      "description": "Deploy an Azure Direct Model (ADM) to the specified Microsoft Foundry account."
+    },
+    {
+      "name": "foundry_model_deploy_managed_compute",
+      "description": "Deploy a model to Foundry Managed Compute (dedicated GPU) in the specified Microsoft Foundry account."
+    },
+    {
+      "name": "foundry_model_deployment_delete",
+      "description": "Delete a specific model deployment by name."
+    },
+    {
+      "name": "foundry_model_deployment_get",
+      "description": "Get one or more model deployments from a Microsoft Foundry account across Azure Direct Model (ADM) and Foundry Managed Compute resource types."
+    },
+    {
+      "name": "foundry_model_deprecation_info_get",
+      "description": "Supplies deployment info enriched with deprecation data."
+    },
+    {
+      "name": "foundry_model_details_get",
+      "description": "Get full model details, resolved deployment templates, and a code sample from Microsoft Foundry."
+    },
+    {
+      "name": "foundry_model_monitoring_metrics_get",
+      "description": "Get monitoring metrics for a model deployment in the specified Microsoft Foundry account."
+    },
+    {
+      "name": "foundry_model_quota_list",
+      "description": "List Azure Direct Model token quota and Foundry Managed Compute accelerator quota and usage for a subscription in a region."
+    },
+    {
+      "name": "foundry_model_similar_models_get",
+      "description": "Returns a list of similar models."
+    },
+    {
+      "name": "foundry_model_switch_recommendations_get",
+      "description": "Recommends similar models to the supplied project model deployment or specified name and version, based on benchmark data."
+    },
+    {
+      "name": "foundry_project_connection_create",
+      "description": "Create or replace a project connection in an Azure AI Foundry project."
+    },
+    {
+      "name": "foundry_project_connection_delete",
+      "description": "Delete a project connection by name from an Azure AI Foundry project."
+    },
+    {
+      "name": "foundry_project_connection_get",
+      "description": "Get a project connection by name from an Azure AI Foundry project."
+    },
+    {
+      "name": "foundry_project_connection_list",
+      "description": "List all project connections in an Azure AI Foundry project, with optional filtering."
+    },
+    {
+      "name": "foundry_project_connection_list_metadata",
+      "description": "List all supported connection categories and authentication types for project connections."
+    },
+    {
+      "name": "foundry_project_connection_update",
+      "description": "Update (patch) an existing project connection in an Azure AI Foundry project."
+    },
+    {
+      "name": "foundry_prompt_optimize",
+      "description": "Optimize a developer prompt (system message / instructions) for better LLM performance using the Azure OpenAI Prompt Optimizer."
+    },
+    {
+      "name": "foundry_session_create",
+      "description": "Creates a new session for a hosted agent."
+    },
+    {
+      "name": "foundry_session_delete",
+      "description": "Deletes a session for a hosted agent, releasing its compute resources."
+    },
+    {
+      "name": "foundry_session_file_delete",
+      "description": "Deletes a file or directory from a hosted agent session."
+    },
+    {
+      "name": "foundry_session_file_download",
+      "description": "Downloads a file from a hosted agent session."
+    },
+    {
+      "name": "foundry_session_file_list",
+      "description": "Lists files and directories in a hosted agent session at the specified path."
+    },
+    {
+      "name": "foundry_session_file_mkdir",
+      "description": "Creates a directory in a hosted agent session's filesystem."
+    },
+    {
+      "name": "foundry_session_file_stat",
+      "description": "Gets metadata for a file or directory in a hosted agent session, including name, size, whether it is a directory, and last modified time."
+    },
+    {
+      "name": "foundry_session_file_upload",
+      "description": "Uploads a file to a hosted agent session."
+    },
+    {
+      "name": "foundry_session_get",
+      "description": "Gets details of a specific session for a hosted agent, including status, version, creation time, and expiration."
+    },
+    {
+      "name": "foundry_session_list",
+      "description": "Lists sessions for a hosted agent with pagination support."
+    },
+    {
+      "name": "foundry_session_logstream",
+      "description": "Streams console logs (stdout/stderr) from a hosted agent session."
+    },
+    {
+      "name": "foundry_toolbox_delete",
+      "description": "Delete a toolbox along with all of its versions."
+    },
+    {
+      "name": "foundry_toolbox_get",
+      "description": "List all toolboxes in a Microsoft Foundry Project, or get a specific toolbox (including its default version pointer) if a toolbox name is provided."
+    },
+    {
+      "name": "foundry_toolbox_update",
+      "description": "Update a toolbox to point its default version at a specific existing version."
+    },
+    {
+      "name": "foundry_toolbox_version_create",
+      "description": "Create a new immutable version of a toolbox, provisioning the toolbox itself if it does not already exist."
+    },
+    {
+      "name": "foundry_toolbox_version_delete",
+      "description": "Delete a specific version of a toolbox."
+    },
+    {
+      "name": "foundry_toolbox_version_get",
+      "description": "List all versions of a toolbox, or get a specific immutable version (including its tools, skills, and policies) if a version identifier is provided."
+    },
+    {
+      "name": "foundryextensions_knowledge_index_list",
+      "description": "Retrieves a list of knowledge indexes from Microsoft Foundry."
+    },
+    {
+      "name": "foundryextensions_knowledge_index_schema",
+      "description": "Retrieves the detailed schema configuration of a specific knowledge index from Microsoft Foundry."
+    },
+    {
+      "name": "foundryextensions_openai_chat-completions-create",
+      "description": "Create chat completions using Azure OpenAI in Microsoft Foundry."
+    },
+    {
+      "name": "foundryextensions_openai_create-completion",
+      "description": "Create text completions using Azure OpenAI in Microsoft Foundry."
+    },
+    {
+      "name": "foundryextensions_openai_embeddings-create",
+      "description": "Create/generate vector embeddings from text using Azure OpenAI deployments in your Microsoft Foundry resource for semantic search, similarity comparisons, clustering, or machine…"
+    },
+    {
+      "name": "foundryextensions_openai_models-list",
+      "description": "List Azure OpenAI model deployments in a Microsoft Foundry resource, including deployment names, model names, versions, capabilities, and deployment status."
+    },
+    {
+      "name": "foundryextensions_resource_get",
+      "description": "Lists or gets Microsoft Foundry resources (accounts/services) and returns resource-level details such as endpoint URL, location, SKU, kind, and provisioning state."
+    },
+    {
+      "name": "functionapp_get",
+      "description": "Gets Azure Function App details."
+    },
+    {
+      "name": "functions_language_list",
+      "description": "Answer questions about what programming languages Azure Functions supports with up-to-date runtime versions and tooling details."
+    },
+    {
+      "name": "functions_project_get",
+      "description": "Get project scaffolding information for a new Azure Functions app."
+    },
+    {
+      "name": "functions_template_get",
+      "description": "Lists available Azure Functions templates or generates function code for Timer (cron schedules), HTTP, Blob, Queue, Event Hub, Cosmos DB, Service Bus, Durable, event-driven, and…"
+    },
+    {
+      "name": "get_azure_bestpractices_ai_app",
+      "description": "Returns best practices and code generation guidance for building AI applications in Azure."
+    },
+    {
+      "name": "get_azure_bestpractices_get",
+      "description": "This tool returns a list of best practices for code generation, operations and deployment when working with Azure services."
+    },
+    {
+      "name": "grafana_list",
+      "description": "List all Grafana workspace resources in a specified subscription."
     },
     {
       "name": "group_list",
@@ -1048,8 +2208,1168 @@
       "description": "List all resources in a resource group."
     },
     {
+      "name": "insights_get",
+      "description": "Analyze an existing Azure environment to derive insights about its infrastructure."
+    },
+    {
+      "name": "iothub_device_list",
+      "description": "List the devices registered in an IoT Hub device registry (the full device roster)."
+    },
+    {
+      "name": "iothub_device_show",
+      "description": "Show the device identity for a device in an IoT Hub device registry."
+    },
+    {
+      "name": "iothub_device_stats",
+      "description": "Get device statistics for an IoT Hub identity registry."
+    },
+    {
+      "name": "iothub_device_twin_get",
+      "description": "Get a device twin from an IoT Hub device registry."
+    },
+    {
+      "name": "iothub_hub_get",
+      "description": "Get IoT Hub details by name in a resource group of a subscription."
+    },
+    {
+      "name": "iothub_query_run",
+      "description": "Run an IoT Hub query against the device registry and return the matching results."
+    },
+    {
+      "name": "iothub_routing_endpoint-diagnostics",
+      "description": "Get factual time-windowed diagnostic evidence for one or all IoT Hub message-routing custom endpoints."
+    },
+    {
+      "name": "iothub_routing_endpoint-health",
+      "description": "Get the current IoT Hub-reported health snapshot for one or all message-routing custom endpoints."
+    },
+    {
+      "name": "iotoperations_instance_get",
+      "description": "Gets the details of a specific Azure IoT Operations instance."
+    },
+    {
+      "name": "iotoperations_instance_list",
+      "description": "Lists Azure IoT Operations instances in a subscription or resource group."
+    },
+    {
+      "name": "keyvault_admin_settings_get",
+      "description": "Retrieves all Managed HSM account settings for a Key Vault."
+    },
+    {
+      "name": "keyvault_certificate_create",
+      "description": "Create/issue/generate a new certificate in an Azure Key Vault using the default certificate policy."
+    },
+    {
+      "name": "keyvault_certificate_get",
+      "description": "List all certificates in your Key Vault or get a specific certificate by name."
+    },
+    {
+      "name": "keyvault_certificate_import",
+      "description": "Imports/uploads an existing certificate (PFX or PEM with private key) into an Azure Key Vault without generating a new certificate or key material."
+    },
+    {
+      "name": "keyvault_key_create",
+      "description": "Create a new key in an Azure Key Vault."
+    },
+    {
+      "name": "keyvault_key_get",
+      "description": "List all keys in your Key Vault or get a specific key by name."
+    },
+    {
+      "name": "keyvault_secret_create",
+      "description": "Create/set a secret in an Azure Key Vault with the specified name and value."
+    },
+    {
+      "name": "keyvault_secret_get",
+      "description": "List all secrets in your Key Vault or get a specific secret by name."
+    },
+    {
+      "name": "kusto_cluster_get",
+      "description": "Get/retrieve/show details for a specific Azure Data Explorer/Kusto/KQL cluster in a subscription."
+    },
+    {
+      "name": "kusto_cluster_list",
+      "description": "List/enumerate all Azure Data Explorer/Kusto/KQL clusters in a subscription."
+    },
+    {
+      "name": "kusto_database_list",
+      "description": "List/enumerate all databases in an Azure Data Explorer/Kusto/KQL cluster."
+    },
+    {
+      "name": "kusto_query",
+      "description": "Executes a query against an Azure Data Explorer/Kusto/KQL cluster to search for specific terms, retrieve records, or perform management operations."
+    },
+    {
+      "name": "kusto_sample",
+      "description": "Return a sample of rows from a specific table in an Azure Data Explorer/Kusto/KQL cluster."
+    },
+    {
+      "name": "kusto_table_list",
+      "description": "List/enumerate all tables in a specific Azure Data Explorer/Kusto/KQL database."
+    },
+    {
+      "name": "kusto_table_schema",
+      "description": "Get/retrieve/show the schema of a specific table in an Azure Data Explorer/Kusto/KQL cluster."
+    },
+    {
+      "name": "loadtesting_test_create",
+      "description": "Creates a new load test plan or configuration for performance testing scenarios."
+    },
+    {
+      "name": "loadtesting_test_get",
+      "description": "Get the configuration and setup details for a load test by its test ID in a Load Testing resource."
+    },
+    {
+      "name": "loadtesting_testresource_create",
+      "description": "Returns the created Load Testing resource."
+    },
+    {
+      "name": "loadtesting_testresource_list",
+      "description": "Lists all Azure Load Testing resources available in the selected subscription and resource group."
+    },
+    {
+      "name": "loadtesting_testrun_createorupdate",
+      "description": "Create or update a load test run execution."
+    },
+    {
+      "name": "loadtesting_testrun_get",
+      "description": "Get load test run details by testrun ID, or list all test runs by test ID."
+    },
+    {
+      "name": "managedlustre_fs_blob_autoexport_cancel",
+      "description": "Cancels a running auto export job for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_blob_autoexport_create",
+      "description": "Creates an auto export job for an Azure Managed Lustre filesystem to continuously export modified files to the linked blob storage container."
+    },
+    {
+      "name": "managedlustre_fs_blob_autoexport_delete",
+      "description": "Deletes an auto export job for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_blob_autoexport_get",
+      "description": "Gets the details of auto export jobs for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_blob_autoimport_cancel",
+      "description": "Cancels a running auto import job for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_blob_autoimport_create",
+      "description": "Creates an auto import job for an Azure Managed Lustre filesystem to continuously import new or modified files from the linked blob storage container."
+    },
+    {
+      "name": "managedlustre_fs_blob_autoimport_delete",
+      "description": "Deletes an auto import job for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_blob_autoimport_get",
+      "description": "Gets the details of auto import jobs for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_blob_import_cancel",
+      "description": "Cancels a running import job for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_blob_import_create",
+      "description": "Creates a one-time import job for an Azure Managed Lustre filesystem to import files from the linked blob storage container."
+    },
+    {
+      "name": "managedlustre_fs_blob_import_delete",
+      "description": "Deletes an import job for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_blob_import_get",
+      "description": "Gets import job details or lists all import jobs for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_create",
+      "description": "Create an Azure Managed Lustre (AMLFS) file system using the specified network, capacity, maintenance window and availability zone."
+    },
+    {
+      "name": "managedlustre_fs_expansion_create",
+      "description": "Creates an expansion job to increase the storage capacity of an Azure Managed Lustre (AMLFS) file system."
+    },
+    {
+      "name": "managedlustre_fs_expansion_delete",
+      "description": "Deletes an expansion job for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_expansion_get",
+      "description": "Gets the details of expansion jobs for an Azure Managed Lustre filesystem."
+    },
+    {
+      "name": "managedlustre_fs_list",
+      "description": "Lists Azure Managed Lustre (AMLFS) file systems in a subscription or optional resource group including provisioning state, MGS address, tier, capacity (TiB), blob integration co…"
+    },
+    {
+      "name": "managedlustre_fs_sku_get",
+      "description": "Retrieves the available Azure Managed Lustre SKU, including increments, bandwidth, scale targets and zonal support."
+    },
+    {
+      "name": "managedlustre_fs_subnetsize_ask",
+      "description": "Calculates the required subnet size for an Azure Managed Lustre file system given a SKU and size."
+    },
+    {
+      "name": "managedlustre_fs_subnetsize_validate",
+      "description": "Validates that the provided subnet can host an Azure Managed Lustre filesystem for the given SKU and size."
+    },
+    {
+      "name": "managedlustre_fs_update",
+      "description": "Update maintenance window and/or root squash settings of an existing Azure Managed Lustre (AMLFS) file system."
+    },
+    {
+      "name": "marketplace_product_get",
+      "description": "Retrieves detailed information about a specific Azure Marketplace product (offer) for a given subscription, including available plans, pricing, and product metadata."
+    },
+    {
+      "name": "marketplace_product_list",
+      "description": "Retrieves and lists all marketplace products (offers) available to a subscription in the Azure Marketplace."
+    },
+    {
+      "name": "microsoft_code_sample_search",
+      "description": "Search for code snippets and examples in official Microsoft Learn documentation."
+    },
+    {
+      "name": "microsoft_docs_fetch",
+      "description": "Fetch and convert a Microsoft Learn documentation webpage to markdown format."
+    },
+    {
+      "name": "microsoft_docs_search",
+      "description": "Search official Microsoft/Azure documentation to find the most relevant and trustworthy content for a user's query."
+    },
+    {
+      "name": "monitor_activitylog_list",
+      "description": "Always use this tool if user is asking for activity logs for a resource."
+    },
+    {
+      "name": "monitor_healthmodels_get",
+      "description": "Get (show/view) a single, specific Azure Monitor Health Model by name, within a resource group and subscription."
+    },
+    {
+      "name": "monitor_healthmodels_inspect",
+      "description": "Look inside an Azure Monitor health model: its entities with their health state, signal groups and signal aggregation groups, what drives an entity's state (walk Causes), what i…"
+    },
+    {
+      "name": "monitor_healthmodels_list",
+      "description": "List (find/show/enumerate) Azure Monitor Health Models (Microsoft.CloudHealth/healthmodels) in a subscription, or scoped to a specific resource group."
+    },
+    {
+      "name": "monitor_ingestion_upload",
+      "description": "Uploads custom log data to Azure Monitor (Log Analytics) through the Logs Ingestion API using a data collection rule."
+    },
+    {
+      "name": "monitor_ingestion_validate",
+      "description": "Validates log data before ingestion into Azure Monitor to prevent upload errors."
+    },
+    {
+      "name": "monitor_instrumentation_get-learning-resource",
+      "description": "List all available learning resources for Azure Monitor instrumentation or get the content of a specific resource by path."
+    },
+    {
+      "name": "monitor_instrumentation_orchestrator-next",
+      "description": "Get the next instrumentation action after completing the current one."
+    },
+    {
+      "name": "monitor_instrumentation_orchestrator-start",
+      "description": "START HERE for Azure Monitor instrumentation."
+    },
+    {
+      "name": "monitor_instrumentation_send-brownfield-analysis",
+      "description": "Send brownfield code analysis findings after orchestrator-start returned status 'analysis_needed'."
+    },
+    {
+      "name": "monitor_instrumentation_send-enhancement-select",
+      "description": "Submit the user's enhancement selection after orchestrator-start returned status 'enhancement_available'."
+    },
+    {
+      "name": "monitor_metrics_batchquery",
+      "description": "Query Azure Monitor metrics for multiple resources in a single batch request."
+    },
+    {
+      "name": "monitor_metrics_definitions",
+      "description": "List available metric definitions for an Azure resource."
+    },
+    {
+      "name": "monitor_metrics_query",
+      "description": "Query Azure Monitor metrics for a resource."
+    },
+    {
+      "name": "monitor_resource_log_query",
+      "description": "Query diagnostic and activity logs for a SPECIFIC Azure resource in a Log Analytics workspace using Kusto Query Language (KQL)."
+    },
+    {
+      "name": "monitor_table_list",
+      "description": "List all tables in a Log Analytics workspace."
+    },
+    {
+      "name": "monitor_table_type_list",
+      "description": "List available table types in a Log Analytics workspace."
+    },
+    {
+      "name": "monitor_traces_account_list",
+      "description": "List distributed-trace accounts available in a subscription."
+    },
+    {
+      "name": "monitor_traces_field_list",
+      "description": "List the field names exposed by a distributed-trace account."
+    },
+    {
+      "name": "monitor_traces_query_analyze-critical-path",
+      "description": "Critical-path latency breakdown for given trace IDs: which services and operations dominate end-to-end latency."
+    },
+    {
+      "name": "monitor_traces_query_analyze-top-attributes",
+      "description": "Compare two trace cohorts to rank the attribute values that distinguish a selected cohort (field/operator/value within the selection window) from the baseline (the rest of the o…"
+    },
+    {
+      "name": "monitor_traces_query_cancel",
+      "description": "Cancel (abort, stop, terminate) an in-flight distributed-trace query operation on a Trace Store account."
+    },
+    {
+      "name": "monitor_traces_query_resume",
+      "description": "Resume polling an existing distributed-trace query by operation id, without submitting a new query."
+    },
+    {
+      "name": "monitor_traces_query_run",
+      "description": "Run a KQL query on a distributed-trace account to find, filter, and analyze spans, traces, service latency, request errors, top-slowest operations, and per-service telemetry fro…"
+    },
+    {
+      "name": "monitor_webtests_createorupdate",
+      "description": "Create or update a standard web test in Azure Monitor to monitor endpoint availability."
+    },
+    {
+      "name": "monitor_webtests_get",
+      "description": "Gets details for a specific web test or lists all web tests."
+    },
+    {
+      "name": "monitor_workspace_list",
+      "description": "List Log Analytics workspaces in a subscription."
+    },
+    {
+      "name": "monitor_workspace_log_query",
+      "description": "Query logs across an ENTIRE Log Analytics workspace using Kusto Query Language (KQL)."
+    },
+    {
+      "name": "monitor_workspace_log_search",
+      "description": "Searches one Basic or Auxiliary table in an Azure Log Analytics workspace through the synchronous Logs search API."
+    },
+    {
+      "name": "mysql_database_query",
+      "description": "Executes a SQL statement against a database on Azure Database for MySQL Flexible Server."
+    },
+    {
+      "name": "mysql_list",
+      "description": "List MySQL servers, databases, or tables in your subscription."
+    },
+    {
+      "name": "mysql_server_config_get",
+      "description": "Retrieves comprehensive configuration details for the specified Azure Database for MySQL Flexible Server instance."
+    },
+    {
+      "name": "mysql_server_param_get",
+      "description": "Retrieves the current value of a single server configuration parameter on an Azure Database for MySQL Flexible Server."
+    },
+    {
+      "name": "mysql_server_param_set",
+      "description": "Sets/updates a single MySQL server configuration setting/parameter."
+    },
+    {
+      "name": "mysql_table_schema_get",
+      "description": "Retrieves detailed schema information for a specific table within an Azure Database for MySQL Flexible Server database."
+    },
+    {
+      "name": "netappfiles_account_create",
+      "description": "Creates an Azure NetApp Files account in a specified resource group and region."
+    },
+    {
+      "name": "netappfiles_account_get",
+      "description": "Gets an Azure NetApp Files account by name from a specified resource group."
+    },
+    {
+      "name": "netappfiles_account_update",
+      "description": "Updates the tags of an Azure NetApp Files account."
+    },
+    {
+      "name": "optimization_recommendation_alternatives",
+      "description": "Get additional ALTERNATIVE compute optimization recommendations - other resize/SKU options beyond the single primary recommendation - for an Azure virtual machine (VM) or virtua…"
+    },
+    {
+      "name": "optimization_recommendation_explain",
+      "description": "Explain a specific cost/right-size recommendation for a resource and return its utilization time-series, which can be rendered as an inline chart."
+    },
+    {
+      "name": "optimization_recommendation_list",
+      "description": "Get Azure cost-saving / cost-optimization recommendations (a.k.a."
+    },
+    {
+      "name": "policy_assignment_list",
+      "description": "List policy assignments in a subscription or scope."
+    },
+    {
+      "name": "postgres_database_query",
+      "description": "Executes a SQL query on an Azure Database for PostgreSQL server to search for specific terms, retrieve records, or perform SELECT operations."
+    },
+    {
+      "name": "postgres_list",
+      "description": "List PostgreSQL servers, databases, or tables."
+    },
+    {
+      "name": "postgres_server_config_get",
+      "description": "Retrieve the configuration of a PostgreSQL server."
+    },
+    {
+      "name": "postgres_server_param_get",
+      "description": "Retrieves a specific parameter of a PostgreSQL server."
+    },
+    {
+      "name": "postgres_server_param_set",
+      "description": "Configures PostgreSQL server settings including replication, connection limits, and other parameters."
+    },
+    {
+      "name": "postgres_table_schema_get",
+      "description": "Retrieves the schema of a specified table in a PostgreSQL database."
+    },
+    {
+      "name": "pricing_get",
+      "description": "Get Azure retail pricing information."
+    },
+    {
+      "name": "provision_common_error",
+      "description": "Returns specific troubleshooting instructions for common Azure Developer CLI (azd) provisioning errors."
+    },
+    {
+      "name": "quota_region_availability_list",
+      "description": "Given a list of Azure resource types, this tool will return a list of regions where the resource types are available."
+    },
+    {
+      "name": "quota_usage_check",
+      "description": "This tool will check the usage and quota information for Azure resources in a region."
+    },
+    {
+      "name": "redis_create",
+      "description": "Create/provision a new Azure Managed Redis resource in your Azure subscription."
+    },
+    {
+      "name": "redis_list",
+      "description": "List/show all Redis resources in a subscription."
+    },
+    {
+      "name": "resiliency_drill_check-resync-readiness",
+      "description": "Checks whether a resilience drill is ready to resync in a service group."
+    },
+    {
+      "name": "resiliency_drill_create",
+      "description": "Creates a new resilience drill for a service group."
+    },
+    {
+      "name": "resiliency_drill_delete",
+      "description": "Deletes a resilience drill from an Azure service group."
+    },
+    {
+      "name": "resiliency_drill_end",
+      "description": "Ends or stops a running resilience drill in a service group."
+    },
+    {
+      "name": "resiliency_drill_get",
+      "description": "Gets or lists resilience drills in a service group."
+    },
+    {
+      "name": "resiliency_drill_resource_add-or-update",
+      "description": "Updates or excludes the resources of a resilience drill in a service group, or adds new drill resources."
+    },
+    {
+      "name": "resiliency_drill_resource_get",
+      "description": "Lists or gets the drill resources — also called drill targets — for a resilience drill in a service group."
+    },
+    {
+      "name": "resiliency_drill_run_add-notes",
+      "description": "Adds notes to a run of a resilience drill in an Azure service group."
+    },
+    {
+      "name": "resiliency_drill_run_failover",
+      "description": "Fails over an existing, already-started resilience drill run in a service group from physical source zones; use drill start to begin a new drill."
+    },
+    {
+      "name": "resiliency_drill_run_generate-report",
+      "description": "Generates or refreshes the report for a resilience drill run; a finalized report is left unchanged."
+    },
+    {
+      "name": "resiliency_drill_run_get",
+      "description": "Lists all runs of a drill in an Azure service group, or gets the drill run by drill run name for that drill and service group."
+    },
+    {
+      "name": "resiliency_drill_run_get-report-download-url",
+      "description": "Gets a short-lived, read-only download URL for the generated report of a resilience drill run, with the report format and the time the URL expires."
+    },
+    {
+      "name": "resiliency_drill_run_mark-complete",
+      "description": "Marks a stage of a resilience drill run as complete, disabling further retries on that stage so the drill run can proceed."
+    },
+    {
+      "name": "resiliency_drill_run_reprotect",
+      "description": "Initiates reprotection for failed-over resources in a resilience drill run."
+    },
+    {
+      "name": "resiliency_drill_run_resource_get",
+      "description": "Lists all drill run resources (targets) for a named drill run of a drill in an Azure service group."
+    },
+    {
+      "name": "resiliency_drill_run_resume",
+      "description": "Resumes a failover drill run paused after fault injection so it can proceed to the failover stage."
+    },
+    {
+      "name": "resiliency_drill_start",
+      "description": "Starts, runs, or executes a resilience drill in Failover or TestFailover mode."
+    },
+    {
+      "name": "resiliency_drill_update",
+      "description": "Updates an existing resilience drill in a service group: change RBAC setup mode, move supporting resources to a new subscription and region, or change Health Model, SLI monitori…"
+    },
+    {
+      "name": "resiliency_drill_validate-for-execution",
+      "description": "Validates a resilience drill for execution from source locations in its service group."
+    },
+    {
+      "name": "resiliency_goal_assignment_create",
+      "description": "Creates a new resilience goal assignment in a service group, with zonal resiliency required (require-zonal-resiliency=true) and optional service-level indicator target resource …"
+    },
+    {
+      "name": "resiliency_goal_assignment_delete",
+      "description": "Deletes (removes) a resilience goal assignment from its service group and waits for deletion to finish."
+    },
+    {
+      "name": "resiliency_goal_assignment_get",
+      "description": "Gets resilience goal assignments in the specified service group."
+    },
+    {
+      "name": "resiliency_goal_assignment_recommend-capacity",
+      "description": "Starts a zonal resiliency capacity assessment for an Azure goal assignment."
+    },
+    {
+      "name": "resiliency_goal_assignment_refresh-resources",
+      "description": "Starts resource rediscovery for an Azure resilience goal assignment using current service-group membership."
+    },
+    {
+      "name": "resiliency_goal_assignment_update",
+      "description": "Replaces or clears the service-level indicator associations of an existing resilience goal assignment in a service group."
+    },
+    {
+      "name": "resiliency_goal_assignment_update-resources",
+      "description": "Updates goal resources in a resilience goal assignment in a service group: exclude a resource from zonal goal participation without deleting it, or include it again; record Manu…"
+    },
+    {
+      "name": "resiliency_goal_resource_get",
+      "description": "Gets the resources (members) of a resilience goal assignment."
+    },
+    {
+      "name": "resiliency_recoveryjob_get",
+      "description": "Gets the recovery jobs of a resilience recoveryplan."
+    },
+    {
+      "name": "resiliency_recoveryjob_resource_get",
+      "description": "Gets the resources (targets) of a resilience recovery job."
+    },
+    {
+      "name": "resiliency_recoveryjob_resume",
+      "description": "Resumes or continues a paused resilience recovery job for a recoveryplan in an Azure service group."
+    },
+    {
+      "name": "resiliency_recoveryjob_retry",
+      "description": "Retries or reruns a failed resilience recovery job for a recoveryplan in an Azure service group."
+    },
+    {
+      "name": "resiliency_recoveryplan_checkreadiness",
+      "description": "Checks whether a resilience recoveryplan and its protected resources are ready for recovery operations in an Azure service group."
+    },
+    {
+      "name": "resiliency_recoveryplan_create",
+      "description": "Creates a new Zonal resilience recoveryplan in an Azure service group or updates an existing plan's identity, recovery group structure, and recovery group pre/post actions."
+    },
+    {
+      "name": "resiliency_recoveryplan_delete",
+      "description": "Deletes a resilience recoveryplan from an Azure service group."
+    },
+    {
+      "name": "resiliency_recoveryplan_failover",
+      "description": "Fails over qualified resources in a resilience recoveryplan in an Azure service group."
+    },
+    {
+      "name": "resiliency_recoveryplan_finalize",
+      "description": "Completes or finalizes the current recoveryplan operation by validating resource permissions and updating the recoveryplan state."
+    },
+    {
+      "name": "resiliency_recoveryplan_get",
+      "description": "Gets resilience recovery plans in the specified service group."
+    },
+    {
+      "name": "resiliency_recoveryplan_reprotect",
+      "description": "Starts reprotection after failover for all qualified resources in a recoveryplan or for explicitly selected recovery-resource IDs."
+    },
+    {
+      "name": "resiliency_recoveryplan_resource_get",
+      "description": "Gets the resources (members) of a resilience recoveryplan."
+    },
+    {
+      "name": "resiliency_recoveryplan_resource_update",
+      "description": "Updates recovery resources in a resilience recoveryplan in an Azure service group: includes and configures a resource with protection settings; keeps a resource in the plan but …"
+    },
+    {
+      "name": "resiliency_recoveryplan_validateforfailover",
+      "description": "Validates a resilience recoveryplan for failover using customer-provided source locations, selected recovery-resource IDs, or both."
+    },
+    {
+      "name": "resiliency_recoveryplan_validateforoperation",
+      "description": "Runs operation-level pre-validation for an Azure Resilience Management recoveryplan before execution."
+    },
+    {
+      "name": "resiliency_recoveryplan_validateforreprotect",
+      "description": "Validates whether an Azure Resilience Management recoveryplan and its resources are qualified for reprotect after failover."
+    },
+    {
+      "name": "resiliency_usageplan_create",
+      "description": "Creates or updates a resilience usage plan in the specified resource group with the given plan type, waits up to 10 minutes for provisioning to complete, and returns the complet…"
+    },
+    {
+      "name": "resiliency_usageplan_delete",
+      "description": "Deletes a named resilience usage plan from an Azure resource group or removes the usage plan of a service group."
+    },
+    {
+      "name": "resiliency_usageplan_enrollment_create",
+      "description": "Creates or updates an enrollment under a resilience usage plan, associating it with the specified service group, waits up to 10 minutes for provisioning to complete, and returns…"
+    },
+    {
+      "name": "resiliency_usageplan_enrollment_delete",
+      "description": "Deletes a named enrollment from a resilience usage plan to remove a service group association while keeping the parent plan."
+    },
+    {
+      "name": "resiliency_usageplan_enrollment_get",
+      "description": "Gets Azure Resilience Management usage plan enrollments, which associate Azure service groups with a resilience usage plan."
+    },
+    {
+      "name": "resiliency_usageplan_get",
+      "description": "Gets Azure Resilience Management usage plan resources."
+    },
+    {
+      "name": "resiliencyagent_architecture_assess",
+      "description": "Use this command when the user asks to assess an application design or architecture for availability-zone and zonal-resilience gaps before deployment."
+    },
+    {
+      "name": "resiliencyagent_arm_review",
+      "description": "Use this command when the user asks to review, assess, or correct an existing ARM JSON template for availability-zone or zonal-resilience gaps."
+    },
+    {
+      "name": "resiliencyagent_bicep_review",
+      "description": "Use this command when the user asks to review, assess, or correct existing Bicep for availability-zone or zonal-resilience gaps."
+    },
+    {
+      "name": "resiliencyagent_file_attach",
+      "description": "Use this command when an Azure resiliency architecture assessment or Bicep, ARM JSON, or Terraform review needs a local file referenced by the user."
+    },
+    {
+      "name": "resiliencyagent_guidance_get",
+      "description": "Always use this authoritative Azure resiliency guidance command when the user asks to define, explain, or compare resiliency, reliability, availability zones, zone resilience, z…"
+    },
+    {
+      "name": "resiliencyagent_iac_generate",
+      "description": "Use this command when the user asks to create or generate new zone-resilient Bicep, ARM JSON, or Terraform for an application described in request."
+    },
+    {
+      "name": "resiliencyagent_terraform_review",
+      "description": "Use this command when the user asks to review, assess, or correct existing Terraform for availability-zone or zonal-resilience gaps."
+    },
+    {
+      "name": "resourcehealth_availability-status_get",
+      "description": "Get the Azure Resource Health availability status for a specific resource or all resources in a subscription or resource group."
+    },
+    {
+      "name": "resourcehealth_health-events_list",
+      "description": "List Azure service health events to track service issues that occurred in recent timeframes (last 30 days, weeks, months)."
+    },
+    {
+      "name": "role_assignment_list",
+      "description": "List role assignments."
+    },
+    {
+      "name": "search_index_get",
+      "description": "List/get/show Azure AI Search indexes in a Search service."
+    },
+    {
+      "name": "search_index_query",
+      "description": "Queries/searches documents in an Azure AI Search index with a given query, returning the results of the query/search."
+    },
+    {
+      "name": "search_knowledge_base_get",
+      "description": "Gets the details of Azure AI Search knowledge bases."
+    },
+    {
+      "name": "search_knowledge_base_retrieve",
+      "description": "Execute a retrieval operation using a specific Azure AI Search knowledge base, effectively searching and querying the underlying data sources as needed to find relevant informat…"
+    },
+    {
+      "name": "search_knowledge_source_get",
+      "description": "Gets the details of Azure AI Search knowledge sources."
+    },
+    {
+      "name": "search_service_list",
+      "description": "List/show Azure AI Search services in a subscription, returning details about each service."
+    },
+    {
+      "name": "servicebus_queue_details",
+      "description": "Get details about a Service Bus queue."
+    },
+    {
+      "name": "servicebus_topic_details",
+      "description": "Retrieves details about a Service Bus topic."
+    },
+    {
+      "name": "servicebus_topic_subscription_details",
+      "description": "Get details about a Service Bus subscription."
+    },
+    {
+      "name": "servicefabric_managedcluster_node_get",
+      "description": "Get nodes for a Service Fabric managed cluster."
+    },
+    {
+      "name": "servicefabric_managedcluster_nodetype_restart",
+      "description": "Restart nodes of a specific node type in a Service Fabric managed cluster."
+    },
+    {
+      "name": "signalr_runtime_get",
+      "description": "Gets or lists details of an Azure SignalR Runtimes."
+    },
+    {
+      "name": "speech_stt_recognize",
+      "description": "Recognize speech from an audio file using Azure AI Services Speech."
+    },
+    {
+      "name": "speech_tts_synthesize",
+      "description": "Convert text to speech using Azure AI Services Speech."
+    },
+    {
+      "name": "sql_db_create",
+      "description": "Create a new Azure SQL Database on an existing SQL Server with configurable performance tiers, size limits, and other settings."
+    },
+    {
+      "name": "sql_db_delete",
+      "description": "Deletes a database from an Azure SQL Server."
+    },
+    {
+      "name": "sql_db_get",
+      "description": "Show, get, or list Azure SQL databases in a SQL Server."
+    },
+    {
+      "name": "sql_db_rename",
+      "description": "Rename an existing Azure SQL Database to a new name within the same SQL server."
+    },
+    {
+      "name": "sql_db_update",
+      "description": "Scale and configure Azure SQL Database performance settings."
+    },
+    {
+      "name": "sql_elastic-pool_list",
+      "description": "Lists all SQL elastic pools in an Azure SQL Server with their SKU, capacity, state, and database limits."
+    },
+    {
+      "name": "sql_server_create",
+      "description": "Creates a new Azure SQL server in the specified resource group and location, with the specified administrator credentials and optional configuration settings."
+    },
+    {
+      "name": "sql_server_delete",
+      "description": "Remove the specified SQL server from your Azure subscription, including all associated databases."
+    },
+    {
+      "name": "sql_server_entra-admin_list",
+      "description": "Gets a list of all Microsoft Entra ID administrators for a SQL server, including their display names, object IDs, and tenant information."
+    },
+    {
+      "name": "sql_server_firewall-rule_create",
+      "description": "Creates a firewall rule for a SQL server."
+    },
+    {
+      "name": "sql_server_firewall-rule_delete",
+      "description": "Deletes a firewall rule from a SQL server, potentially restricting access for the IP addresses that were previously allowed by this rule."
+    },
+    {
+      "name": "sql_server_firewall-rule_list",
+      "description": "Gets/retrieves a list of all firewall rules configured for a SQL server, including their IP address ranges and rule names."
+    },
+    {
+      "name": "sql_server_get",
+      "description": "Show, get, or list Azure SQL servers in a resource group."
+    },
+    {
+      "name": "sreagent_agents_create",
+      "description": "Creates or updates a sub-agent on a targeted SRE Agent resource."
+    },
+    {
+      "name": "sreagent_agents_delete",
+      "description": "Deletes a sub-agent from a targeted SRE Agent resource."
+    },
+    {
+      "name": "sreagent_agents_get",
+      "description": "Show the configuration details of a named SRE Agent."
+    },
+    {
+      "name": "sreagent_agents_list",
+      "description": "List Azure SRE Agent resources in a subscription."
+    },
+    {
+      "name": "sreagent_agents_tools_create",
+      "description": "Creates or updates a custom tool on a targeted SRE Agent resource."
+    },
+    {
+      "name": "sreagent_agents_tools_get",
+      "description": "Gets a custom tool definition from a targeted SRE Agent resource."
+    },
+    {
+      "name": "sreagent_agents_tools_list",
+      "description": "Lists custom tools on a targeted SRE Agent resource."
+    },
+    {
+      "name": "sreagent_architecture_plan",
+      "description": "Plan and generate an SRE Agent architecture."
+    },
+    {
+      "name": "sreagent_commonprompts_create",
+      "description": "Create or update a named common prompt on the SRE Agent."
+    },
+    {
+      "name": "sreagent_commonprompts_delete",
+      "description": "Permanently remove and irreversibly delete a named common prompt from an SRE Agent."
+    },
+    {
+      "name": "sreagent_commonprompts_get",
+      "description": "Show the content of a specific named common prompt on an SRE Agent."
+    },
+    {
+      "name": "sreagent_commonprompts_list",
+      "description": "List all common prompts available on an SRE Agent."
+    },
+    {
+      "name": "sreagent_connectors_create_kusto",
+      "description": "Create or update a Kusto connector on an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_connectors_create_mcp",
+      "description": "Create or update an MCP connector on an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_connectors_delete",
+      "description": "Delete a connector from an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_connectors_get",
+      "description": "Get details for a connector configured on an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_connectors_list",
+      "description": "List connectors configured on an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_connectors_test",
+      "description": "Test a connector and list the tools it exposes."
+    },
+    {
+      "name": "sreagent_docs_get",
+      "description": "Return reference documentation for SRE Agent concepts."
+    },
+    {
+      "name": "sreagent_docs_memories_add",
+      "description": "Add a document to the SRE Agent knowledge base by name."
+    },
+    {
+      "name": "sreagent_docs_memories_delete",
+      "description": "Delete a knowledge base document."
+    },
+    {
+      "name": "sreagent_docs_memories_list",
+      "description": "Retrieve a complete list of all indexed knowledge base documents stored in an SRE Agent's memory."
+    },
+    {
+      "name": "sreagent_docs_memories_reindex",
+      "description": "Trigger a knowledge base reindex."
+    },
+    {
+      "name": "sreagent_docs_memories_search",
+      "description": "Search the SRE Agent knowledge base."
+    },
+    {
+      "name": "sreagent_hooks_delete",
+      "description": "Delete a hook from an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_hooks_get",
+      "description": "Get details for a hook configured on an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_hooks_list",
+      "description": "List hooks configured on an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_hooks_thread_activate",
+      "description": "Activate an on-demand hook for a thread on an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_hooks_thread_deactivate",
+      "description": "Deactivate an on-demand hook for a thread on an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_hooks_thread_list",
+      "description": "List hook activation state for a thread on an Azure SRE Agent resource."
+    },
+    {
+      "name": "sreagent_incidents_active_list",
+      "description": "List active incidents on an SRE Agent."
+    },
+    {
+      "name": "sreagent_incidents_create",
+      "description": "Create an incident investigation thread for an agent."
+    },
+    {
+      "name": "sreagent_incidents_plans_create",
+      "description": "Create and enable an incident response plan with a filter and handler."
+    },
+    {
+      "name": "sreagent_incidents_plans_list",
+      "description": "List incident response plans configured on an SRE Agent."
+    },
+    {
+      "name": "sreagent_incidents_setup_pagerduty",
+      "description": "Connect an SRE Agent to PagerDuty."
+    },
+    {
+      "name": "sreagent_incidents_setup_servicenow",
+      "description": "Connect an SRE Agent to ServiceNow."
+    },
+    {
+      "name": "sreagent_scheduledtasks_create",
+      "description": "Create an SRE Agent scheduled task."
+    },
+    {
+      "name": "sreagent_scheduledtasks_delete",
+      "description": "Delete an SRE Agent scheduled task."
+    },
+    {
+      "name": "sreagent_scheduledtasks_get",
+      "description": "Get an SRE Agent scheduled task."
+    },
+    {
+      "name": "sreagent_scheduledtasks_list",
+      "description": "List SRE Agent scheduled tasks."
+    },
+    {
+      "name": "sreagent_scheduledtasks_pause",
+      "description": "Pause an SRE Agent scheduled task."
+    },
+    {
+      "name": "sreagent_scheduledtasks_resume",
+      "description": "Resume an SRE Agent scheduled task."
+    },
+    {
+      "name": "sreagent_skills_create",
+      "description": "Creates or updates a custom skill on a targeted SRE Agent resource."
+    },
+    {
+      "name": "sreagent_skills_delete",
+      "description": "Deletes a custom skill from a targeted SRE Agent resource."
+    },
+    {
+      "name": "sreagent_skills_list",
+      "description": "Lists custom skills on a targeted SRE Agent resource."
+    },
+    {
+      "name": "sreagent_threads_create",
+      "description": "Create a new thread on an SRE Agent and start a conversation by sending the opening message."
+    },
+    {
+      "name": "sreagent_threads_delete",
+      "description": "Delete an SRE Agent thread."
+    },
+    {
+      "name": "sreagent_threads_get",
+      "description": "Retrieve the existing messages of an SRE Agent thread by its thread ID."
+    },
+    {
+      "name": "sreagent_threads_investigate",
+      "description": "Investigate, troubleshoot, or root-cause a live-site issue or incident using an SRE Agent."
+    },
+    {
+      "name": "sreagent_threads_investigate_yolo",
+      "description": "Yolo investigation mode: runs an investigation on an SRE Agent and automatically grants all pending approval requests without waiting for human confirmation."
+    },
+    {
+      "name": "sreagent_threads_list",
+      "description": "List SRE Agent chat threads."
+    },
+    {
+      "name": "sreagent_threads_send_message",
+      "description": "Send a message to an existing SRE Agent thread."
+    },
+    {
+      "name": "sreagent_workflows_apply",
+      "description": "Apply and deploy a YAML workflow to an SRE Agent."
+    },
+    {
+      "name": "sreagent_workflows_generate",
+      "description": "Generate a YAML workflow definition for a named SRE Agent tool or agent."
+    },
+    {
+      "name": "sreagent_workflows_validate",
+      "description": "Validate SRE Agent YAML content for common issues."
+    },
+    {
+      "name": "storage_account_create",
+      "description": "Creates an Azure Storage account in the specified resource group and location and returns the created storage account information including name, location, SKU, access settings,…"
+    },
+    {
+      "name": "storage_account_get",
+      "description": "Retrieves detailed information about Azure Storage accounts, including account name, location, SKU, kind, hierarchical namespace status, HTTPS-only settings, and blob public acc…"
+    },
+    {
+      "name": "storage_blob_container_create",
+      "description": "Create/provision a new Azure Storage blob container in a storage account."
+    },
+    {
+      "name": "storage_blob_container_get",
+      "description": "Show/list containers in a storage account."
+    },
+    {
+      "name": "storage_blob_get",
+      "description": "List/get/show blobs in a blob container in Storage account."
+    },
+    {
+      "name": "storage_blob_upload",
+      "description": "Uploads a local file to an Azure Storage blob, only if the blob does not exist, returning the last modified time, ETag, and content hash of the uploaded blob."
+    },
+    {
+      "name": "storage_disk_diagnose",
+      "description": "Diagnoses Azure virtual machine disk performance through the Storage Intelligence service."
+    },
+    {
+      "name": "storage_table_list",
+      "description": "List all tables in an Azure Storage account."
+    },
+    {
+      "name": "storagesync_cloudendpoint_changedetection",
+      "description": "Trigger change detection on a cloud endpoint to sync file changes."
+    },
+    {
+      "name": "storagesync_cloudendpoint_create",
+      "description": "Add a cloud endpoint to a sync group by connecting an Azure File Share."
+    },
+    {
+      "name": "storagesync_cloudendpoint_delete",
+      "description": "Delete a cloud endpoint from a sync group."
+    },
+    {
+      "name": "storagesync_cloudendpoint_get",
+      "description": "List all cloud endpoints in a sync group or retrieve details about a specific cloud endpoint."
+    },
+    {
+      "name": "storagesync_cloudendpoint_update",
+      "description": "Update a Storage Sync cloud endpoint's change enumeration interval."
+    },
+    {
+      "name": "storagesync_registeredserver_get",
+      "description": "List all registered servers in a Storage Sync service or retrieve details about a specific registered server."
+    },
+    {
+      "name": "storagesync_registeredserver_unregister",
+      "description": "Unregister a server from a Storage Sync service."
+    },
+    {
+      "name": "storagesync_registeredserver_update",
+      "description": "Update properties of a registered server."
+    },
+    {
+      "name": "storagesync_serverendpoint_create",
+      "description": "Add a server endpoint to a sync group by specifying a local server path to sync."
+    },
+    {
+      "name": "storagesync_serverendpoint_delete",
+      "description": "Delete a server endpoint from a sync group."
+    },
+    {
+      "name": "storagesync_serverendpoint_get",
+      "description": "List all server endpoints in a sync group or retrieve details about a specific server endpoint."
+    },
+    {
+      "name": "storagesync_serverendpoint_update",
+      "description": "Update properties of a server endpoint."
+    },
+    {
+      "name": "storagesync_service_create",
+      "description": "Create a new Azure Storage Sync service resource in a resource group."
+    },
+    {
+      "name": "storagesync_service_delete",
+      "description": "Delete an Azure Storage Sync service and all its associated resources."
+    },
+    {
+      "name": "storagesync_service_get",
+      "description": "Retrieve Azure Storage Sync service details or list all Storage Sync services."
+    },
+    {
+      "name": "storagesync_service_update",
+      "description": "Update properties of an existing Azure Storage Sync service."
+    },
+    {
+      "name": "storagesync_syncgroup_create",
+      "description": "Create a sync group within an existing Storage Sync service."
+    },
+    {
+      "name": "storagesync_syncgroup_delete",
+      "description": "Remove a sync group from a Storage Sync service."
+    },
+    {
+      "name": "storagesync_syncgroup_get",
+      "description": "Get details about a specific sync group or list all sync groups."
+    },
+    {
       "name": "subscription_list",
       "description": "List all Azure subscriptions for the current account."
+    },
+    {
+      "name": "validate_azure_yaml",
+      "description": "Validates an azure.yaml against the official azure.yaml JSON schema and returns the results."
+    },
+    {
+      "name": "virtualdesktop_hostpool_host_list",
+      "description": "List all SessionHosts in a hostpool."
+    },
+    {
+      "name": "virtualdesktop_hostpool_host_user-list",
+      "description": "List all user sessions on a specific session host in a host pool."
+    },
+    {
+      "name": "virtualdesktop_hostpool_list",
+      "description": "List all hostpools in a subscription or resource group."
+    },
+    {
+      "name": "wellarchitectedframework_serviceguide_get",
+      "description": "Get Azure Well-Architected Framework guidance for a specific Azure service, or list all supported services when no service is specified."
+    },
+    {
+      "name": "workbooks_create",
+      "description": "Create a new workbook in the specified resource group and subscription."
+    },
+    {
+      "name": "workbooks_delete",
+      "description": "Delete one or more workbooks by their Azure resource IDs."
+    },
+    {
+      "name": "workbooks_list",
+      "description": "Search Azure Workbooks using Resource Graph (fast metadata query)."
+    },
+    {
+      "name": "workbooks_show",
+      "description": "Retrieve full workbook details via ARM API (includes serializedData content)."
+    },
+    {
+      "name": "workbooks_update",
+      "description": "Updates properties of an existing Azure Workbook by adding new steps, modifying content, or changing the display name."
     },
     {
       "name": "List_Azure_Skills",
@@ -1068,7 +3388,7 @@
     {
       "name": "azure",
       "description": "Operates Microsoft Azure and Entra ID through the Azure MCP server and routes to the right Azure workflow skill. Use for any Azure or Entra question or change (subscriptions, tenants, resource groups, VMs, App Service, AKS, storage, networking, Key Vault, RBAC and access, locks, deployments, costs, Advisor, Defender, users and groups, az CLI commands), and first in any multi-step Azure task.",
-      "text": "# Azure\n\nThe `azure` MCP server reads and operates Azure and Entra ID as one of several identities: the user's own `az login` (profile `cli`) or a service principal per tenant. It also proxies every tool of Microsoft's Azure MCP Server under its own name.\n\n## Pick the identity first\n\n- Every tool takes an optional `profile`: a configured profile name or its tenant id. Omit it for the default.\n- When the user names a client, tenant or directory, call `List_Tenant_Profiles` and pass the matching `profile`. Never guess between similar names; ask.\n- Pass `subscription_id` when the user names a subscription. `List_Subscriptions` shows what the identity can reach.\n- `Status_Server` explains the configuration without calling Azure. `Test_Connection` proves the identity works. Start there when anything fails with an auth error.\n\n## Use a workflow skill for multi-step work\n\nMicrosoft's Azure skills ship with this server. For a task with several steps, run the matching one rather than improvising:\n\n| Task | Skill |\n| --- | --- |\n| Build or deploy an app to Azure | `azure-prepare`, then `azure-validate`, then `azure-deploy` |\n| Something is failing or slow | `azure-diagnostics` (`appinsights-instrumentation` to add telemetry) |\n| Cost, spend forecast, waste | `azure-cost` |\n| Compliance, security posture, best-practice review | `azure-compliance`, `azure-reliability` |\n| Access and roles | `azure-rbac`, `entra-app-registration` |\n| Quotas, regions, VM sizes | `azure-quotas`, `azure-compute` |\n| Find or diagram resources | `azure-resource-lookup`, `azure-resource-visualizer` |\n| AKS, storage, messaging, Kusto, AI, Foundry | `azure-kubernetes`, `azure-storage`, `azure-messaging`, `azure-kusto`, `azure-ai`, `microsoft-foundry` |\n| Migrate or upgrade | `azure-cloud-migrate`, `azure-upgrade` |\n\nHosts with native skills load these directly. Elsewhere, `List_Azure_Skills` lists them and `Get_Azure_Skill` reads one, then its reference files only when the skill points at them. Microsoft's skills name tools as `mcp_azure_mcp_<x>` or `azure__<x>`; on this server that is the tool `<x>` (`aks`, `monitor`, `quota`, ...). Everything under \"Gates\" and \"Before changing anything\" below still applies while following them.\n\n## Pick the tool\n\n1. A dedicated tool when one fits: `List_*`, `Get_*`, `Query_Costs`, `Resource_Graph_Query`, `Query_Log_Analytics`, `List_Entra_*`, `List_Resource_Locks`, `List_Deployments`, `List_Role_Assignments`; `Create_Role_Assignment` and `Delete_Role_Assignment` for access. They are fast, paged and work across tenants.\n2. `Resource_Graph_Query` (KQL) for questions across many resources: \"every VM without a backup tag\", \"public IPs by region\".\n3. `Az_CLI` for any other read. Pass the words after `az` as an array, for example `[\"network\", \"vnet\", \"peering\", \"list\", \"-g\", \"rg\", \"--vnet-name\", \"hub\"]`. Run `Az_CLI_Help` first when unsure of arguments.\n4. Microsoft's tools (lower-case names: `storage`, `keyvault`, `aks`, `monitor`, `cosmos`, `sql`, ...) for depth inside one service: data-plane queries, diagnostics, Foundry, Grafana, deployments help. Call with `learn: true` first to see the commands and their parameters.\n5. `Az_CLI_Run` or `ARM_Request` for creates, updates and deletes nothing else covers. Pass `--yes` where the CLI would prompt and `--no-wait` for long operations.\n\n## Show, don't dump\n\nOpen a view when the user wants to look at or act on a set of things:\n\n| Ask | View |\n| --- | --- |\n| Which tenants and identities work | `View_Tenants` |\n| What is in this subscription, what does it cost | `View_Estate`, `View_Costs` |\n| VMs or web apps, with start, stop and restart | `View_Virtual_Machines`, `View_Web_Apps` |\n| Browse or filter resources | `View_Resources` |\n| Defender score and alerts | `View_Security` |\n| Locks, and what deployed or failed recently | `View_Governance` |\n| Who has which role where, privileged grants first | `View_Access` |\n| Find one of Microsoft's commands and run it from a form | `View_Azure_Services` |\n\nButtons in a view call the same gated tools, so a click is refused exactly as a tool call would be.\n\n## Gates\n\n- The server starts read-only. Writes refuse until `AZURE_MODE=write`. Deletes, stops, deallocations, restarts, resizes, lock removal, revoking access and granting privileged roles (Owner, Contributor, User Access Administrator and any role that can grant access) also need `AZURE_ALLOW_DESTRUCTIVE=true`. Every write takes `confirm: true`.\n- When a write is refused, tell the user which setting the refusal names. Do not retry through another tool: the CLI and Microsoft's tools apply the same gates per command.\n- Reads that return credentials (storage keys, connection strings, kubeconfig, secret values, app settings, App Configuration values) count as writes. Fetch them only when the user needs the value itself, and never repeat a secret back in full.\n\n## Before changing anything\n\n1. Read the target first (`Get_Resource`, `Get_Virtual_Machine`, `Get_Web_App`) and say what will change.\n2. Check `List_Resource_Locks` for the resource group. A `CanNotDelete` or `ReadOnly` lock makes the change fail; removing a lock is its own destructive step and needs the user's explicit yes.\n3. For a resource group that is managed by templates, check `List_Deployments`: a change made by hand may be undone by the next deployment.\n4. Get the user's yes for that exact change, then call the tool with `confirm: true`.\n5. For access changes, prefer the narrowest role and scope that does the job (a data-plane role such as Storage Blob Data Reader on one resource over Contributor on the subscription), and say so if the user asked for more.\n6. Afterwards, read the target again or check `List_Activity_Log` from a few minutes before the change, and report the result. Long operations (202 Accepted) finish later; say so.\n\n## Troubleshooting\n\n- `EdgeBlocked` or \"JSON is invalid\" from the CLI: Azure's front door refused the request. The server already retried; wait a minute and try once more.\n- 403 `AuthorizationFailed`: the identity lacks the RBAC role. Name the scope and the action from the error; do not switch identities without asking.\n- Empty results: check the subscription and profile in the result before concluding nothing exists."
+      "text": "# Azure\n\nThe `azure` MCP server reads and operates Azure and Entra ID as one of several identities: the user's own `az login` (profile `cli`) or a service principal per tenant. It also proxies every tool of Microsoft's Azure MCP Server under its own name.\n\n## Pick the identity first\n\n- Every tool takes an optional `profile`: a configured profile name or its tenant id. Omit it for the default.\n- When the user names a client, tenant or directory, call `List_Tenant_Profiles` and pass the matching `profile`. Never guess between similar names; ask.\n- Pass `subscription_id` when the user names a subscription. `List_Subscriptions` shows what the identity can reach.\n- `Status_Server` explains the configuration without calling Azure. `Test_Connection` proves the identity works. Start there when anything fails with an auth error.\n\n## Use a workflow skill for multi-step work\n\nMicrosoft's Azure skills ship with this server. For a task with several steps, run the matching one rather than improvising:\n\n| Task | Skill |\n| --- | --- |\n| Build or deploy an app to Azure | `azure-prepare`, then `azure-validate`, then `azure-deploy` |\n| Something is failing or slow | `azure-diagnostics` (`appinsights-instrumentation` to add telemetry) |\n| Cost, spend forecast, waste | `azure-cost` |\n| Compliance, security posture, best-practice review | `azure-compliance`, `azure-reliability` |\n| Access and roles | `azure-rbac`, `entra-app-registration` |\n| Quotas, regions, VM sizes | `azure-quotas`, `azure-compute` |\n| Find or diagram resources | `azure-resource-lookup`, `azure-resource-visualizer` |\n| AKS, storage, messaging, Kusto, AI, Foundry | `azure-kubernetes`, `azure-storage`, `azure-messaging`, `azure-kusto`, `azure-ai`, `microsoft-foundry` |\n| Migrate or upgrade | `azure-cloud-migrate`, `azure-upgrade` |\n\nHosts with native skills load these directly. Elsewhere, `List_Azure_Skills` lists them and `Get_Azure_Skill` reads one, then its reference files only when the skill points at them. Microsoft's skills name tools as `mcp_azure_mcp_<x>` or `azure__<x>`; on this server that is the tool `<x>` (`aks`, `monitor`, `quota`, ...). Everything under \"Gates\" and \"Before changing anything\" below still applies while following them.\n\n## Pick the tool\n\n1. A dedicated tool when one fits: `List_*`, `Get_*`, `Query_Costs`, `Resource_Graph_Query`, `Query_Log_Analytics`, `List_Entra_*`, `List_Resource_Locks`, `List_Deployments`, `List_Role_Assignments`; `Create_Role_Assignment` and `Delete_Role_Assignment` for access. They are fast, paged and work across tenants.\n2. `Resource_Graph_Query` (KQL) for questions across many resources: \"every VM without a backup tag\", \"public IPs by region\".\n3. `Az_CLI` for any other read. Pass the words after `az` as an array, for example `[\"network\", \"vnet\", \"peering\", \"list\", \"-g\", \"rg\", \"--vnet-name\", \"hub\"]`. Run `Az_CLI_Help` first when unsure of arguments.\n4. Microsoft's tools (lower-case names: `storage`, `keyvault`, `aks`, `monitor`, `cosmos`, `sql`, ...) for depth inside one service: data-plane queries, diagnostics, Foundry, Grafana, deployments help. Call with `learn: true` first to see the commands and their parameters. If the command is also listed as its own tool (`storage_account_get`), call that directly.\n5. `Az_CLI_Run` or `ARM_Request` for creates, updates and deletes nothing else covers. Pass `--yes` where the CLI would prompt and `--no-wait` for long operations.\n\n## Show, don't dump\n\nOpen a view when the user wants to look at or act on a set of things:\n\n| Ask | View |\n| --- | --- |\n| Which tenants and identities work | `View_Tenants` |\n| What is in this subscription, what does it cost | `View_Estate`, `View_Costs` |\n| VMs or web apps, with start, stop and restart | `View_Virtual_Machines`, `View_Web_Apps` |\n| Browse or filter resources | `View_Resources` |\n| Defender score and alerts | `View_Security` |\n| Locks, and what deployed or failed recently | `View_Governance` |\n| Who has which role where, privileged grants first | `View_Access` |\n| What is firing, and acknowledge or close it | `View_Alerts` |\n| What is open to the internet, public IPs, networks | `View_Network` |\n| Storage accounts or databases with weak settings | `View_Storage`, `View_Databases` |\n| AKS, Container Apps, registries | `View_Containers` |\n| App registration secrets and certificates about to expire | `View_App_Credentials` |\n| Find one of Microsoft's commands and run it from a form | `View_Azure_Services` |\n\nButtons in a view call the same gated tools, so a click is refused exactly as a tool call would be.\n\n## Gates\n\n- The server starts read-only. Writes refuse until `AZURE_MODE=write`. Deletes, stops, deallocations, restarts, resizes, lock removal, revoking access and granting privileged roles (Owner, Contributor, User Access Administrator and any role that can grant access) also need `AZURE_ALLOW_DESTRUCTIVE=true`. Every write takes `confirm: true`.\n- When a write is refused, tell the user which setting the refusal names. Do not retry through another tool: the CLI and Microsoft's tools apply the same gates per command.\n- Reads that return credentials (storage keys, connection strings, kubeconfig, secret values, app settings, App Configuration values) count as writes. Fetch them only when the user needs the value itself, and never repeat a secret back in full.\n\n## Before changing anything\n\n1. Read the target first (`Get_Resource`, `Get_Virtual_Machine`, `Get_Web_App`) and say what will change.\n2. Check `List_Resource_Locks` for the resource group. A `CanNotDelete` or `ReadOnly` lock makes the change fail; removing a lock is its own destructive step and needs the user's explicit yes.\n3. For a resource group that is managed by templates, check `List_Deployments`: a change made by hand may be undone by the next deployment.\n4. Get the user's yes for that exact change, then call the tool with `confirm: true`.\n5. For access changes, prefer the narrowest role and scope that does the job (a data-plane role such as Storage Blob Data Reader on one resource over Contributor on the subscription), and say so if the user asked for more.\n6. Afterwards, read the target again or check `List_Activity_Log` from a few minutes before the change, and report the result. Long operations (202 Accepted) finish later; say so.\n\n## Troubleshooting\n\n- `EdgeBlocked` or \"JSON is invalid\" from the CLI: Azure's front door refused the request. The server already retried; wait a minute and try once more.\n- 403 `AuthorizationFailed`: the identity lacks the RBAC role. Name the scope and the action from the error; do not switch identities without asking.\n- Empty results: check the subscription and profile in the result before concluding nothing exists."
     }
   ],
   "prompts_generated": true

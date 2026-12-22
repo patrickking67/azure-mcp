@@ -4,7 +4,7 @@ Guide for coding agents working on this repository. Humans: start with [README.m
 
 ## What this is
 
-A TypeScript MCP server for Microsoft Azure and Entra ID (server name "Azure"). 115 own tools plus every tool of Microsoft's Azure MCP Server (`@azure/mcp`, pinned, proxied one-to-one on stdio: 74 in its default namespace layout, 578 commands). Read tools, write tools behind `AZURE_MODE=write`, destructive tools also behind `AZURE_ALLOW_DESTRUCTIVE=true`, ten MCP Apps views, 29 agent skills (this project's `azure` skill plus Microsoft's vendored Azure skills, served as prompts, resources and `List_Azure_Skills`/`Get_Azure_Skill`, and bundled in every package), the Azure CLI one-to-one through a per-command policy classifier, and named tenant profiles (service principals per tenant plus the az login) selected per call with `profile`. Two transports: stdio (`dist/index.js`) and Streamable HTTP behind Entra ID (`dist/remote.js`).
+A TypeScript MCP server for Microsoft Azure and Entra ID (server name "Azure"). 122 own tools plus every tool of Microsoft's Azure MCP Server (`@azure/mcp`, pinned, proxied one-to-one on stdio: 74 in its default namespace layout, 578 commands; the `both` layout, the `.mcpb` default, lists the commands and the service routers together). Read tools, write tools behind `AZURE_MODE=write`, destructive tools also behind `AZURE_ALLOW_DESTRUCTIVE=true`, 16 MCP Apps views, 29 agent skills (this project's `azure` skill plus Microsoft's vendored Azure skills, served as prompts, resources and `List_Azure_Skills`/`Get_Azure_Skill`, and bundled in every package), the Azure CLI one-to-one through a per-command policy classifier, and named tenant profiles (service principals per tenant plus the az login) selected per call with `profile`. Two transports: stdio (`dist/index.js`) and Streamable HTTP behind Entra ID (`dist/remote.js`).
 
 Security is the point of the project. The gates and the CLI classifier must never get weaker.
 
@@ -27,15 +27,16 @@ Security is the point of the project. The gates and the CLI classifier must neve
 | `src/az.ts` | finds and runs `az` (argv only, empty sandbox cwd) |
 | `src/tools/define.ts` | `defineTool`: every tool registers here, so tier, gate and confirm cannot be skipped |
 | `src/schema.ts` | wraps a tool's zod shape for the SDK and keeps the advertised JSON Schema on draft-07, so the tool listing does not move with the SDK |
-| `src/tools/*.ts` | the tools, by area; `cli.ts` is `Az_CLI`, `Az_CLI_Run`, `Az_CLI_Help`; `locks.ts` is locks and deployments; `access.ts` is role assignments |
+| `src/tools/*.ts` | the tools, by area; `cli.ts` is `Az_CLI`, `Az_CLI_Run`, `Az_CLI_Help`; `locks.ts` is locks and deployments; `access.ts` is role assignments; `alerts.ts` is the state of fired alerts |
 | `src/skills.ts` | finds `plugin/skills` next to the server and serves every skill as tools, prompts and resources; reads only files listed at start-up |
 | `src/apps/` | MCP Apps views: `shell.ts` (shared HTML, CSS, table, boot, tenant bar), `views/*.ts` |
 | `src/profiles.ts` | tenant profiles from settings slots or `AZURE_TENANT_PROFILES`; `withProfile`/`currentProfile`; `describeProfiles` is the only user-facing form (no secrets) |
 | `src/upstream/` | Microsoft's Azure MCP Server: `register.ts` (proxy tools, per-command gate, sensitive reads), `overlap.ts` (own tool to Microsoft command map), `runner.ts` (one azmcp per profile), `rpc.ts` (raw JSON-RPC client), `generated/catalog.json` (snapshot from `npm run upstream:sync`) |
 | `src/apps/generated/runtime.ts` | inlined ext-apps browser runtime (generated) |
 | `src/auth.ts`, `src/entra.ts`, `src/client.ts` | tokens, Entra validation, ARM/Graph/Key Vault/Log Analytics clients |
-| `test/` | `cli-policy.test.mjs` (classifier), `upstream.test.mjs` (overlap map, service ownership, sensitive reads), `smoke.test.mjs` (stdio + fake az), `tool-listing.test.mjs` (full `tools/list` snapshot), `remote.test.mjs`, `az.test.mjs`, `client.test.mjs`, `locks.test.mjs`, `access.test.mjs` |
+| `test/` | `cli-policy.test.mjs` (classifier), `upstream.test.mjs` (overlap map, service ownership, sensitive reads), `smoke.test.mjs` (stdio + fake az), `tool-listing.test.mjs` (full `tools/list` snapshot), `remote.test.mjs`, `az.test.mjs`, `client.test.mjs`, `locks.test.mjs`, `access.test.mjs`, `views.test.mjs` (view loaders and `Set_Alert_State` against `fixtures/fake-azure.mjs`) |
 | `test/fixtures/tool-listing.json` | the pinned tool listing; rewrite on purpose with `UPDATE_TOOL_LISTING=1 node --test test/tool-listing.test.mjs` |
+| `test/fixtures/fake-azure.mjs` | preloaded with `node --import`; answers ARM, Resource Graph and Graph calls from canned data and logs each request |
 | `test/fixtures/fake-az.mjs` | stands in for `az`; echoes argv as JSON |
 | `plugin/` | Claude Code / Codex plugin; `plugin/server/azure-mcp.mjs` is a committed esbuild bundle; `plugin/plugin.json` carries the Codex listing and icon under `extensions.com.openai` |
 | `plugin/skills/azure/SKILL.md` | this project's skill: one source for the plugins, the server's `azure` prompt and resource, and `manifest.json` `prompts` |

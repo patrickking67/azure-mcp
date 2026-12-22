@@ -39,7 +39,7 @@ test("tool surface: titles, tiers, confirm on every write, views carry ui meta",
     if (write) assert.equal(t._meta?.["anthropic/requiresUserInteraction"], true, `${t.name} interaction meta`);
   }
   const views = tools.filter((t) => t.name.startsWith("View_"));
-  assert.equal(views.length, 10);
+  assert.equal(views.length, 16);
   for (const v of views) assert.match(v._meta.ui.resourceUri, /^ui:\/\/azure\//);
   const html = await c.readResource({ uri: "ui://azure/estate.html" });
   assert.equal(html.contents[0].mimeType, "text/html;profile=mcp-app");
@@ -294,4 +294,36 @@ test("tenant profiles parse from settings slots, never show a secret, and route 
   const byTenant = await call(c, "Status_Gate", { profile: "00000000-0000-0000-0000-00000000000b" });
   assert.notEqual(byTenant.isError, true);
   await c.close();
+});
+
+test("both layout: every Microsoft command is a tool, changes ask the person, gates hold on both paths", async () => {
+  const c = await connect({ AZURE_MCP_TOOL_MODE: "both" });
+  try {
+    const { tools } = await c.listTools();
+    const byName = new Map(tools.map((t) => [t.name, t]));
+    assert.equal(byName.size, tools.length, "tool names are unique");
+    assert.equal(new Set(tools.map((t) => t.title)).size, tools.length, "tool titles are unique");
+    for (const t of [...catalog.all, ...catalog.namespace]) assert.ok(byName.has(t.name), t.name);
+    assert.equal(byName.get("storage_account_get").annotations.readOnlyHint, true);
+    assert.equal(byName.get("storage_account_get")._meta, undefined);
+    assert.equal(byName.get("storage_account_create")._meta["anthropic/requiresUserInteraction"], true);
+    assert.equal(byName.get("keyvault_secret_get")._meta["anthropic/requiresUserInteraction"], true);
+    for (const [name, args] of [
+      ["storage_account_create", {}],
+      ["keyvault_secret_get", {}],
+      ["storage", { intent: "t", command: "storage_account_create" }],
+      ["keyvault", { intent: "t", command: "secret_get" }],
+      ["keyvault", { intent: "t", learn: true, command: "keyvault_secret_get" }],
+      ["storage", { intent: "t", command: "storage_not_a_real_command" }],
+    ]) {
+      const r = await call(c, name, args);
+      assert.equal(r.isError, true, `${name} ${args.command ?? ""}`);
+      assert.match(text(r), /AZURE_MODE=write/, `${name} ${args.command ?? ""}`);
+    }
+    const learned = await call(c, "storage", { intent: "t", learn: true });
+    assert.notEqual(learned.isError, true, text(learned));
+    assert.ok(JSON.parse(text(learned)).commands.length > 5);
+  } finally {
+    await c.close();
+  }
 });

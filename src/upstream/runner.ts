@@ -23,10 +23,11 @@ import catalog from "./generated/catalog.json" with { type: "json" };
 
 export const UPSTREAM_VERSION: string = catalog.version;
 
-export type UpstreamMode = "namespace" | "all";
+export type UpstreamMode = "namespace" | "all" | "both";
 
 export function upstreamMode(): UpstreamMode {
-  return (envValue("AZURE_MCP_TOOL_MODE") ?? "namespace").toLowerCase() === "all" ? "all" : "namespace";
+  const mode = (envValue("AZURE_MCP_TOOL_MODE") ?? "namespace").trim().toLowerCase();
+  return mode === "all" || mode === "both" ? mode : "namespace";
 }
 
 export function upstreamEnabled(): boolean {
@@ -81,7 +82,7 @@ function childEnv(profile: Profile): NodeJS.ProcessEnv {
 }
 
 function launchArgs(): string[] {
-  const args = [...LAUNCH.args, "server", "start", "--mode", upstreamMode()];
+  const args = [...LAUNCH.args, "server", "start", "--mode", upstreamMode() === "namespace" ? "namespace" : "all"];
   if (!isWriteMode()) args.push("--read-only");
   const cloud = envValue("AZURE_CLOUD");
   if (cloud) args.push("--cloud", cloud);

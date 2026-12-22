@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import catalog from "../src/upstream/generated/catalog.json" with { type: "json" };
 import listing from "./fixtures/tool-listing.json" with { type: "json" };
 import { OWN_TO_UPSTREAM } from "../dist/upstream/overlap.js";
-import { isSensitiveCommand, serviceOf, upstreamServices } from "../dist/upstream/register.js";
+import { classifyUpstreamCall, isSensitiveCommand, routeUpstreamCall, serviceOf, upstreamServices, upstreamTools } from "../dist/upstream/register.js";
 
 const commands = new Set(catalog.all.map((t) => t.name));
 const ownTools = new Set(listing.map((t) => t.name));
@@ -48,4 +48,43 @@ test("no read command in the catalog that names a secret is advertised read-only
   for (const t of catalog.all) {
     if (isSensitiveCommand(t.name)) assert.notEqual(tiers.get(t.name), "read", t.name);
   }
+});
+
+test("both layout lists every command and every router once", () => {
+  const names = upstreamTools("both").map((t) => t.name);
+  assert.equal(new Set(names).size, names.length, "no duplicate names");
+  for (const t of [...catalog.all, ...catalog.namespace]) assert.ok(names.includes(t.name), t.name);
+});
+
+test("both layout: a router runs exactly the command it was gated as", () => {
+  const router = catalog.namespace.find((t) => t.name === "keyvault");
+  for (const command of ["keyvault_secret_get", " KEYVAULT_SECRET_GET ", "secret_get"]) {
+    const args = { command, parameters: { vault: "v" } };
+    assert.equal(classifyUpstreamCall(router, args, "both"), "write", command);
+    assert.deepEqual(routeUpstreamCall("keyvault", args), { name: "keyvault_secret_get", args: { vault: "v" } }, command);
+  }
+  for (const t of catalog.all) {
+    const service = serviceOf(t.name);
+    const owner = catalog.namespace.find((n) => n.name === service);
+    if (owner.name === t.name) continue;
+    const routed = routeUpstreamCall(service, { command: t.name });
+    assert.equal(routed.name, t.name);
+    const direct = classifyUpstreamCall(t, {}, "both");
+    assert.equal(classifyUpstreamCall(owner, { command: t.name }, "both"), direct, `${t.name} has one tier either way`);
+  }
+});
+
+test("both layout: a command tool is not lowered by a command argument", () => {
+  const tool = catalog.all.find((t) => t.name === "keyvault_secret_get");
+  assert.equal(classifyUpstreamCall(tool, { command: "storage_account_get" }, "both"), "write");
+  assert.equal(classifyUpstreamCall(tool, {}, "both"), "write");
+});
+
+test("both layout: unknown commands and bad shapes are refused, learn never runs anything", () => {
+  assert.throws(() => routeUpstreamCall("storage", { command: "storage_not_real" }), /learn: true/);
+  assert.throws(() => routeUpstreamCall("storage", { command: ["storage_account_get"] }), /must be a string/);
+  assert.throws(() => routeUpstreamCall("storage", { command: "storage_account_get", parameters: [] }), /must be an object/);
+  const learned = routeUpstreamCall("storage", { learn: true });
+  assert.ok(learned.learn.commands.some((c) => c.command === "storage_account_get" && c.tier === "read"));
+  assert.ok(routeUpstreamCall("storage", { learn: true, command: "storage_account_get" }).learn.inputSchema);
 });

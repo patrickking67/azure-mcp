@@ -12,6 +12,7 @@ import { ARM_BASE, textOf } from "./client.js";
 import { SERVER_INSTRUCTIONS } from "./instructions.js";
 import { registerSkills } from "./skills.js";
 import { registerAccessTools } from "./tools/access.js";
+import { registerAlertTools } from "./tools/alerts.js";
 import { registerCliTools } from "./tools/cli.js";
 import { registerComputeTools } from "./tools/compute.js";
 import { registerCoreTools } from "./tools/core.js";
@@ -63,6 +64,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerKeyVaultTools(server);
   registerGraphTools(server);
   registerMonitorTools(server);
+  registerAlertTools(server);
   registerCliTools(server);
   registerAppViews(server);
   if (options.upstream) {

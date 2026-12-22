@@ -36,7 +36,7 @@ function wireActions(root, view, toolFor, argsFor, statusEl) {
       b.disabled = true; b.textContent = b.dataset.label + '…';
       const row = view.rows.find((r) => r.id === b.dataset.id);
       try {
-        const out = await view.call(toolFor(b.dataset.action), { ...argsFor(row), confirm: true });
+        const out = await view.call(toolFor(b.dataset.action), { ...argsFor(row, b.dataset.action), confirm: true });
         statusEl.innerHTML = '<span class="badge ok">' + esc(b.dataset.label) + ' accepted</span> ' + esc(row.name) + (out && out.note ? ' · ' + esc(out.note) : '') + ' · refresh in a minute to see the new state.';
       } catch (e) {
         statusEl.innerHTML = errorBox(e.message, failureHint(e.message, b.dataset.label));

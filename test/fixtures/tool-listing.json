@@ -3573,6 +3573,60 @@
     }
   },
   {
+    "name": "Set_Alert_State",
+    "title": "Set Alert State",
+    "description": "Set the user response of a fired Azure Monitor alert to Acknowledged, Closed or New. It records who is handling the alert; it does not fix the resource or change the alert rule. Take alert_id from List_Fired_Alerts or View_Alerts. CLI: `az rest --method post --uri /subscriptions/<sub>/providers/Microsoft.AlertsManagement/alerts/<id>/changestate?api-version=2019-03-01&newState=<state>`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "alert_id": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Alert GUID, or the alert's full ARM id."
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Acknowledged",
+            "Closed",
+            "New"
+          ],
+          "description": "The new user response."
+        },
+        "confirm": {
+          "type": "boolean",
+          "const": true,
+          "description": "Must be exactly true. Acknowledges that this call changes live Azure resources. There is no dry run: if this is set, the change is made."
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "alert_id",
+        "state",
+        "confirm"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Set Alert State",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "anthropic/requiresUserInteraction": true
+    }
+  },
+  {
     "name": "Az_CLI",
     "title": "Azure CLI (Read)",
     "description": "Run any read-only Azure CLI command: every `az ... list`, `show`, `get-*`, `check-*`, and `az rest --method get` against an Azure endpoint. This is the whole CLI surface for reads, one-to-one with `az`; use it for anything the dedicated tools do not cover. Output is JSON unless you pass -o. Commands that change something, or that return keys, connection strings or secrets, are refused here and run through Az_CLI_Run instead. Use Az_CLI_Help to look up arguments. CLI: `az <group> <command> [args]`.",
@@ -4158,6 +4212,264 @@
       "openai/widgetAccessible": true,
       "openai/toolInvocation/invoking": "Reading role assignments…",
       "openai/toolInvocation/invoked": "Access ready"
+    }
+  },
+  {
+    "name": "View_Alerts",
+    "title": "Fired Alerts",
+    "description": "Interactive board of fired Azure Monitor alerts: severity, whether the condition is still firing, the user response, the resource and the rule, unhandled and most severe first. Read-only to open. Acknowledge and Close call Set_Alert_State with confirm: true after a second click, so the write gate applies. The same data is returned as JSON for hosts without MCP Apps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "days": {
+          "description": "How many days back, 1-30. Default 7.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Fired Alerts",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://azure/alerts.html",
+        "visibility": [
+          "model",
+          "app"
+        ]
+      },
+      "ui/resourceUri": "ui://azure/alerts.html",
+      "openai/outputTemplate": "ui://azure/alerts.html",
+      "openai/widgetAccessible": true,
+      "openai/toolInvocation/invoking": "Reading fired alerts…",
+      "openai/toolInvocation/invoked": "Fired alerts ready"
+    }
+  },
+  {
+    "name": "View_Network",
+    "title": "Network Exposure",
+    "description": "Interactive network exposure board: network security group rules that allow inbound traffic from the whole internet (remote administration and database ports flagged first), public IP addresses with what they are attached to, and virtual networks with their address space and peerings. Read-only. It reads the rules as configured; it does not test reachability. The same data is returned as JSON for hosts without MCP Apps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "resource_group": {
+          "description": "Only this resource group.",
+          "type": "string"
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Network Exposure",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://azure/network.html",
+        "visibility": [
+          "model",
+          "app"
+        ]
+      },
+      "ui/resourceUri": "ui://azure/network.html",
+      "openai/outputTemplate": "ui://azure/network.html",
+      "openai/widgetAccessible": true,
+      "openai/toolInvocation/invoking": "Reading network configuration…",
+      "openai/toolInvocation/invoked": "Network exposure ready"
+    }
+  },
+  {
+    "name": "View_Storage",
+    "title": "Storage Accounts",
+    "description": "Interactive storage account board: SKU, kind, region and access tier, with the settings that weaken each account (anonymous blob access, HTTP, old TLS, open to all networks, account keys), most findings first. Read-only; no keys or blobs are read. The same data is returned as JSON for hosts without MCP Apps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Storage Accounts",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://azure/storage.html",
+        "visibility": [
+          "model",
+          "app"
+        ]
+      },
+      "ui/resourceUri": "ui://azure/storage.html",
+      "openai/outputTemplate": "ui://azure/storage.html",
+      "openai/widgetAccessible": true,
+      "openai/toolInvocation/invoking": "Reading storage accounts…",
+      "openai/toolInvocation/invoked": "Storage accounts ready"
+    }
+  },
+  {
+    "name": "View_Databases",
+    "title": "Databases",
+    "description": "Interactive database board across engines: Azure SQL, SQL Managed Instance, PostgreSQL, MySQL, Cosmos DB and Azure Cache for Redis, with version, state and the settings that weaken each server (public network access, old TLS, unencrypted port, password or key sign-in), most findings first. Read-only; no data or credentials are read. The same data is returned as JSON for hosts without MCP Apps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Databases",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://azure/databases.html",
+        "visibility": [
+          "model",
+          "app"
+        ]
+      },
+      "ui/resourceUri": "ui://azure/databases.html",
+      "openai/outputTemplate": "ui://azure/databases.html",
+      "openai/widgetAccessible": true,
+      "openai/toolInvocation/invoking": "Reading databases…",
+      "openai/toolInvocation/invoked": "Databases ready"
+    }
+  },
+  {
+    "name": "View_Containers",
+    "title": "Containers",
+    "description": "Interactive container board: AKS clusters with power state, Kubernetes version and node count and Start and Stop buttons, Container Apps with running state and public address, and container registries with admin user and network access. Read-only to open. The buttons call Start_AKS_Cluster (write gate) and Stop_AKS_Cluster (destructive gate) with confirm: true after a second click. The same data is returned as JSON for hosts without MCP Apps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "description": "Azure subscription id. Omit to use the configured default or the az default subscription.",
+          "type": "string"
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Containers",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://azure/containers.html",
+        "visibility": [
+          "model",
+          "app"
+        ]
+      },
+      "ui/resourceUri": "ui://azure/containers.html",
+      "openai/outputTemplate": "ui://azure/containers.html",
+      "openai/widgetAccessible": true,
+      "openai/toolInvocation/invoking": "Reading containers…",
+      "openai/toolInvocation/invoked": "Containers ready"
+    }
+  },
+  {
+    "name": "View_App_Credentials",
+    "title": "App Credentials",
+    "description": "Interactive expiry board for Entra ID app registrations: every client secret and certificate with its expiry, soonest first, and which have expired or expire soon. Read-only; shows names, key ids and dates, never a secret or its hint. Needs Microsoft Graph Application.Read.All or an equivalent directory role. The same data is returned as JSON for hosts without MCP Apps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "description": "Count a credential as expiring within this many days, 1-365. Default 30.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "profile": {
+          "description": "Tenant profile to run as: a configured profile name or its tenant id. Omit for the default (cli). \"cli\" is your own az login. List_Tenant_Profiles shows the configured profiles.",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "App Credentials",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://azure/app_credentials.html",
+        "visibility": [
+          "model",
+          "app"
+        ]
+      },
+      "ui/resourceUri": "ui://azure/app_credentials.html",
+      "openai/outputTemplate": "ui://azure/app_credentials.html",
+      "openai/widgetAccessible": true,
+      "openai/toolInvocation/invoking": "Reading app credentials…",
+      "openai/toolInvocation/invoked": "App credentials ready"
     }
   },
   {

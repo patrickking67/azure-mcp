@@ -2,7 +2,7 @@
 
 [![Site](https://img.shields.io/badge/site-github.io-0b5fd6)](https://patrickking67.github.io/azure-mcp/) [![CI](https://github.com/patrickking67/azure-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/patrickking67/azure-mcp/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-An MCP server for **Microsoft Azure and Entra ID** that gives a model the whole Azure CLI, one command to one tool call, without giving it the keys to everything. Every `az` command is classified before it runs ([src/cli-policy.ts](src/cli-policy.ts)) into read, write or destructive, and each tier sits behind its own operator-controlled gate, so the server starts read-only and a delete needs two settings and an explicit `confirm`. On top of that come Microsoft's own Azure MCP Server one-to-one (every tool of the pinned `@azure/mcp`, proxied and gated per command), 105 dedicated tools, tenant profiles so one server can work in several Entra tenants with service principals or your az login, eight MCP Apps views that render inside the chat (tenants, estate, VMs, web apps, costs, resources, security, and an Azure Services explorer), and two ways to run it: local stdio, or remote on Azure Container Apps behind Entra ID where every call runs as the signed-in user.
+An MCP server for **Microsoft Azure and Entra ID** that gives a model the whole Azure CLI, one command to one tool call, without giving it the keys to everything. Every `az` command is classified before it runs ([src/cli-policy.ts](src/cli-policy.ts)) into read, write or destructive, and each tier sits behind its own operator-controlled gate, so the server starts read-only and a delete needs two settings and an explicit `confirm`. On top of that come Microsoft's own Azure MCP Server one-to-one (every tool of the pinned `@azure/mcp`, proxied and gated per command), 122 dedicated tools, tenant profiles so one server can work in several Entra tenants with service principals or your az login, 16 MCP Apps views that render inside the chat (tenants, estate, VMs, web apps, costs, network exposure, alerts, access and more), and two ways to run it: local stdio, or remote on Azure Container Apps behind Entra ID where every call runs as the signed-in user.
 
 ## Quickstart
 
@@ -86,15 +86,15 @@ The design assumes the model will sometimes be wrong or be talked into something
 
 Found a way around any of this? See [SECURITY.md](SECURITY.md).
 
-## Tools (115)
+## Tools (122)
 
 Every dedicated tool carries its Azure CLI equivalent in its description and in the `azure://reference/api` resource.
 
 | Kind | Tools |
 | --- | --- |
 | Read (83) | `List_*` (including `List_Resource_Locks`, `List_Deployments` and `List_Azure_Skills`), `Get_Azure_Skill`, `Get_*` (except `Get_Key_Vault_Secret`), `Query_*`, `Resource_Graph_Query`, `Resource_Health`, `ARM_GET`, `Graph_GET`, `Az_CLI`, `Az_CLI_Help`, `Status_Server`, `Status_Gate`, `Test_Connection` |
-| Interactive (10, read) | `View_Tenants`, `View_Estate`, `View_Virtual_Machines`, `View_Web_Apps`, `View_Costs`, `View_Resources`, `View_Security`, `View_Governance`, `View_Access`, `View_Azure_Services` |
-| Write (9) | `Start_VM`, `Start_Web_App`, `Start_AKS_Cluster`, `Tag_Resource`, `Create_Resource_Group`, `Create_Resource_Lock`, `Create_Role_Assignment` (destructive for privileged roles), `Set_Key_Vault_Secret`, `Get_Key_Vault_Secret` (credential read) |
+| Interactive (16, read) | `View_Tenants`, `View_Estate`, `View_Virtual_Machines`, `View_Web_Apps`, `View_Costs`, `View_Resources`, `View_Security`, `View_Governance`, `View_Access`, `View_Alerts`, `View_Network`, `View_Storage`, `View_Databases`, `View_Containers`, `View_App_Credentials`, `View_Azure_Services` |
+| Write (10) | `Start_VM`, `Start_Web_App`, `Start_AKS_Cluster`, `Tag_Resource`, `Create_Resource_Group`, `Create_Resource_Lock`, `Create_Role_Assignment` (destructive for privileged roles), `Set_Alert_State`, `Set_Key_Vault_Secret`, `Get_Key_Vault_Secret` (credential read) |
 | Destructive (13) | `Stop_VM`, `Restart_VM`, `Resize_VM`, `Stop_Web_App`, `Restart_Web_App`, `Stop_AKS_Cluster`, `Delete_Resource_Group`, `Delete_Resource`, `Delete_Resource_Lock`, `Delete_Role_Assignment`, `ARM_Request`, `Graph_Request`, `Az_CLI_Run` |
 
 Granting Owner, Contributor, User Access Administrator, Role Based Access Control Administrator, Reservations Administrator, or a custom role with `*`, `*/write` or `Microsoft.Authorization` writes is gated as destructive: such a grant lets the principal take over the scope. The name is checked before any request, and a role given by id is checked again once its definition is read.
@@ -109,6 +109,18 @@ Granting Owner, Contributor, User Access Administrator, Role Based Access Contro
 
 Prefer a dedicated tool when one exists; reach for `Az_CLI` rather than guessing ARM paths.
 
+### Microsoft's tools: three layouts
+
+`AZURE_MCP_TOOL_MODE` (the "Microsoft tool layout" setting) picks how Microsoft's 578 commands are listed. The gates are the same in each.
+
+| Layout | Tools listed, with this server's 122 | Default for |
+| --- | --- | --- |
+| `both` | 769: every command as a tool, plus the service tools Microsoft's skills name | the `.mcpb` |
+| `all` | 700: every command as a tool | |
+| `namespace` | 196: one tool per service that takes a `command` | the server and the plugins |
+
+`both` is about 1.4 MB of tool definitions. Use it in a client that loads tools on demand; pick `namespace` in one that puts every definition in the context.
+
 ### Interactive views (MCP Apps)
 
 Rendered inline by hosts that support MCP Apps; other hosts get the same data as JSON.
@@ -120,6 +132,11 @@ Rendered inline by hosts that support MCP Apps; other hosts get the same data as
 - **Security**: secure score and weakest controls, active Defender alerts, Advisor security, Policy non-compliance.
 - **Locks and Deployments** (`View_Governance`): every management lock with a Remove button (destructive gate), a form that adds a CanNotDelete or ReadOnly lock to the subscription or a resource group (write gate), and the newest deployments in each resource group with failures and their errors first. Deployment parameters and outputs are never read, because templates pass secrets through them.
 - **Access** (`View_Access`): every role assignment at and below the subscription with the principal's name from Microsoft Graph, privileged grants first, a Remove button (destructive gate) and an Add access form (write gate; destructive for privileged roles). Names need Graph directory read; without it the ids show.
+- **Fired Alerts** (`View_Alerts`): Azure Monitor alerts from the last 7 days (up to 30), unhandled and most severe first, with Acknowledge and Close buttons that call `Set_Alert_State` (write gate).
+- **Network Exposure** (`View_Network`): security group rules open to the whole internet with SSH, RDP and database ports flagged first, public IPs and what they are attached to, virtual networks. It reads the rules; it does not test reachability.
+- **Storage Accounts** (`View_Storage`) and **Databases** (`View_Databases`): each account or server with the settings that weaken it, most findings first. No keys, blobs or rows are read.
+- **Containers** (`View_Containers`): AKS clusters with Start and Stop buttons, Container Apps with their public address, registries.
+- **App Credentials** (`View_App_Credentials`): every app registration secret and certificate by expiry. Names, key ids and dates only. Needs Graph `Application.Read.All`.
 
 ## Skills
 
