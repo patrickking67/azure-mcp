@@ -35743,7 +35743,7 @@ function wireActions(root, view, toolFor, argsFor, statusEl) {
       b.disabled = true; b.textContent = b.dataset.label + '\u2026';
       const row = view.rows.find((r) => r.id === b.dataset.id);
       try {
-        const out = await view.call(toolFor(b.dataset.action), { ...argsFor(row), confirm: true });
+        const out = await view.call(toolFor(b.dataset.action), { ...argsFor(row, b.dataset.action), confirm: true });
         statusEl.innerHTML = '<span class="badge ok">' + esc(b.dataset.label) + ' accepted</span> ' + esc(row.name) + (out && out.note ? ' \xB7 ' + esc(out.note) : '') + ' \xB7 refresh in a minute to see the new state.';
       } catch (e) {
         statusEl.innerHTML = errorBox(e.message, failureHint(e.message, b.dataset.label));
@@ -35895,6 +35895,162 @@ boot((root, view) => {
         assignments_error: assignments ? null : notes.find((n) => n.startsWith("Role assignments:")) ?? "Role assignments could not be read.",
         truncated: !!assignments?.truncated,
         notes
+      };
+    }
+  });
+}
+
+// dist/apps/views/alerts.js
+function registerAlertsView(server) {
+  registerView(server, {
+    name: "View_Alerts",
+    title: "Fired Alerts",
+    description: "Interactive board of fired Azure Monitor alerts: severity, whether the condition is still firing, the user response, the resource and the rule, unhandled and most severe first. Read-only to open. Acknowledge and Close call Set_Alert_State with confirm: true after a second click, so the write gate applies. The same data is returned as JSON for hosts without MCP Apps.",
+    inputSchema: { ...subscriptionSchema, days: external_exports.number().int().min(1).max(30).optional().describe("How many days back, 1-30. Default 7.") },
+    invoking: "Reading fired alerts\u2026",
+    invoked: "Fired alerts ready",
+    page: {
+      title: "Azure Fired Alerts",
+      css: ACTION_CSS,
+      script: `
+${ACTION_JS}
+boot((root, view) => {
+  const d = view.data;
+  view.rows = d.alerts ?? [];
+  const sev = (v) => '<span class="badge ' + (v === 'Sev0' || v === 'Sev1' ? 'bad' : v === 'Sev2' ? 'warn' : '') + '">' + esc(v ?? '\u2014') + '</span>';
+  root.innerHTML = '<h1>Fired alerts <span class="badge">last ' + esc(d.days) + ' days</span><span class="badge ' + (d.unhandled ? 'warn' : 'ok') + '">' + d.unhandled + ' new</span><span class="badge">' + d.firing + ' still firing</span>'
+    + (d.truncated ? '<span class="badge warn">truncated</span>' : '') + '</h1><div class="status" id="status" role="status" aria-live="polite"></div><div id="list"></div>';
+  const status = $('#status');
+  table($('#list'), view.rows, [
+    { key: 'severity', label: 'Severity', render: sev },
+    { key: 'name', label: 'Alert' },
+    { key: 'condition', label: 'Condition', render: (v) => '<span class="badge ' + (v === 'Fired' ? 'warn' : 'ok') + '">' + esc(v ?? '\u2014') + '</span>' },
+    { key: 'state', label: 'Response', render: (v) => '<span class="badge ' + (v === 'New' ? 'warn' : '') + '">' + esc(v ?? '\u2014') + '</span>' },
+    { key: 'target', label: 'Resource' },
+    { key: 'resource_group', label: 'Resource group' },
+    { key: 'service', label: 'Source' },
+    { key: 'fired_at', label: 'Fired', render: (v) => esc(fmtAgo(v)) },
+    { key: 'id', label: '', cls: 'col-actions', render: (_v, r) => '<span class="actions">' + (r.state === 'New' ? actionButton(r, 'Acknowledged', 'Acknowledge') : '') + (r.state !== 'Closed' ? actionButton(r, 'Closed', 'Close') : '') + '</span>' },
+  ], {
+    sortKey: null,
+    placeholder: 'Filter alerts\u2026',
+    toolbar: '<button type="button" id="refresh">Refresh</button>',
+    empty: 'No alerts fired in the last ' + d.days + ' days.',
+    onDraw: (el) => {
+      wireActions(el, view, () => 'Set_Alert_State', (r, state) => ({ subscription_id: r.subscription_id, alert_id: r.id, state }), status);
+      $('#refresh', el).onclick = () => refresh(view, 'View_Alerts', status);
+    },
+  });
+});
+`
+    },
+    load: async ({ subscription_id, days }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const window = days ?? 7;
+      const { rows, truncated } = await resourceGraph([sub], `alertsmanagementresources | where type =~ 'microsoft.alertsmanagement/alerts' | extend e = properties.essentials | where todatetime(e.startDateTime) >= ago(${window}d) | project id, name, subscriptionId, severity = tostring(e.severity), condition = tostring(e.monitorCondition), state = tostring(e.alertState), target = tostring(e.targetResourceName), targetId = tostring(e.targetResource), targetGroup = tostring(e.targetResourceGroup), service = tostring(e.monitorService), rule = tostring(e.alertRule), firedAt = tostring(e.startDateTime) | order by firedAt desc`, 2e3);
+      const alerts = rows.map((r) => ({
+        id: str(r.id),
+        name: str(r.name),
+        subscription_id: str(r.subscriptionId),
+        severity: str(r.severity),
+        condition: str(r.condition),
+        state: str(r.state),
+        target: str(r.target) ?? str(r.targetId)?.split("/").pop() ?? null,
+        resource_group: str(r.targetGroup),
+        service: str(r.service),
+        rule: str(r.rule)?.split("/").pop() ?? null,
+        fired_at: str(r.firedAt)
+      }));
+      const rank = (a) => a.state === "New" ? 0 : a.state === "Acknowledged" ? 1 : 2;
+      alerts.sort((a, b) => rank(a) - rank(b) || (a.severity ?? "Sev9").localeCompare(b.severity ?? "Sev9"));
+      return { subscription_id: sub, days: window, count: alerts.length, unhandled: alerts.filter((a) => a.state === "New").length, firing: alerts.filter((a) => a.condition === "Fired").length, truncated, alerts };
+    }
+  });
+}
+
+// dist/apps/views/containers.js
+var isTrue = (v) => typeof v === "string" && v.toLowerCase() === "true";
+function registerContainersView(server) {
+  registerView(server, {
+    name: "View_Containers",
+    title: "Containers",
+    description: "Interactive container board: AKS clusters with power state, Kubernetes version and node count and Start and Stop buttons, Container Apps with running state and public address, and container registries with admin user and network access. Read-only to open. The buttons call Start_AKS_Cluster (write gate) and Stop_AKS_Cluster (destructive gate) with confirm: true after a second click. The same data is returned as JSON for hosts without MCP Apps.",
+    inputSchema: { ...subscriptionSchema },
+    invoking: "Reading containers\u2026",
+    invoked: "Containers ready",
+    page: {
+      title: "Azure Containers",
+      css: ACTION_CSS,
+      script: `
+${ACTION_JS}
+boot((root, view) => {
+  const d = view.data;
+  view.rows = d.clusters ?? [];
+  root.innerHTML = '<h1>Containers <span class="badge">' + view.rows.length + ' clusters</span><span class="badge">' + (d.apps ?? []).length + ' apps</span><span class="badge">' + (d.registries ?? []).length + ' registries</span>'
+    + (d.truncated ? '<span class="badge warn">truncated</span>' : '') + '</h1><div class="status" id="status" role="status" aria-live="polite"></div>'
+    + '<h2>AKS clusters</h2><div id="clusters"></div><h2>Container Apps</h2><div id="apps"></div><h2>Registries</h2><div id="registries"></div>';
+  const status = $('#status');
+  table($('#clusters'), view.rows, [
+    { key: 'name', label: 'Cluster' },
+    { key: 'power', label: 'Power', render: (v) => badge(v) },
+    { key: 'version', label: 'Kubernetes' }, { key: 'nodes', label: 'Nodes' }, { key: 'location', label: 'Region' }, { key: 'resource_group', label: 'Resource group' },
+    { key: 'id', label: '', cls: 'col-actions', render: (_v, r) => '<span class="actions">' + (r.power === 'Running' ? actionButton(r, 'stop', 'Stop') : r.power === 'Stopped' ? actionButton(r, 'start', 'Start') : '') + '</span>' },
+  ], {
+    placeholder: 'Filter clusters\u2026',
+    toolbar: '<button type="button" id="refresh">Refresh</button>',
+    empty: 'No AKS clusters.',
+    onDraw: (el) => {
+      wireActions(el, view, (a) => (a === 'stop' ? 'Stop_AKS_Cluster' : 'Start_AKS_Cluster'), (r) => ({ subscription_id: r.subscription_id, resource_group: r.resource_group, cluster_name: r.name }), status);
+      $('#refresh', el).onclick = () => refresh(view, 'View_Containers', status);
+    },
+  });
+  table($('#apps'), d.apps ?? [], [
+    { key: 'name', label: 'App' }, { key: 'state', label: 'State', render: (v) => badge(v) },
+    { key: 'ingress', label: 'Ingress', render: (v) => '<span class="badge ' + (v === 'external' ? 'warn' : '') + '">' + esc(v) + '</span>' },
+    { key: 'address', label: 'Address', render: (v) => '<span class="mono">' + esc(v ?? '\u2014') + '</span>' },
+    { key: 'location', label: 'Region' }, { key: 'resource_group', label: 'Resource group' },
+  ], { placeholder: 'Filter apps\u2026', empty: 'No Container Apps.' });
+  table($('#registries'), d.registries ?? [], [
+    { key: 'name', label: 'Registry' }, { key: 'sku', label: 'SKU' },
+    { key: 'admin_user', label: 'Admin user', render: (v) => '<span class="badge ' + (v ? 'warn' : 'ok') + '">' + (v ? 'on' : 'off') + '</span>' },
+    { key: 'public_access', label: 'Public access' }, { key: 'login_server', label: 'Login server', render: (v) => '<span class="mono">' + esc(v ?? '\u2014') + '</span>' },
+    { key: 'location', label: 'Region' }, { key: 'resource_group', label: 'Resource group' },
+  ], { placeholder: 'Filter registries\u2026', empty: 'No container registries.' });
+});
+`
+    },
+    load: async ({ subscription_id }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const { rows, truncated } = await resourceGraph(
+        [sub],
+        // Only the fields shown: a container app's template can carry plain-text environment values.
+        "resources | where type in~ ('microsoft.containerservice/managedclusters', 'microsoft.app/containerapps', 'microsoft.containerregistry/registries') | project id, name, type = tolower(type), subscriptionId, resourceGroup, location, sku, powerState = tostring(properties.powerState.code), kubernetesVersion = tostring(properties.kubernetesVersion), agentPools = properties.agentPoolProfiles, runningStatus = tostring(properties.runningStatus), provisioningState = tostring(properties.provisioningState), ingressExternal = tostring(properties.configuration.ingress.external), fqdn = tostring(properties.configuration.ingress.fqdn), adminUser = tostring(properties.adminUserEnabled), publicAccess = tostring(properties.publicNetworkAccess), loginServer = tostring(properties.loginServer) | order by name asc",
+        5e3
+      );
+      const shared = (r) => ({ id: str(r.id), name: str(r.name), location: str(r.location), resource_group: str(r.resourceGroup) });
+      return {
+        subscription_id: sub,
+        truncated,
+        clusters: rows.filter((r) => r.type === "microsoft.containerservice/managedclusters").map((r) => ({
+          ...shared(r),
+          subscription_id: str(r.subscriptionId),
+          power: str(r.powerState) ?? "unknown",
+          version: str(r.kubernetesVersion),
+          nodes: Array.isArray(r.agentPools) ? r.agentPools.filter(isJsonObject2).reduce((n, pool) => n + num(pool.count), 0) : 0
+        })),
+        apps: rows.filter((r) => r.type === "microsoft.app/containerapps").map((r) => ({
+          ...shared(r),
+          state: str(r.runningStatus) ?? str(r.provisioningState),
+          ingress: isTrue(r.ingressExternal) ? "external" : str(r.fqdn) ? "internal" : "none",
+          address: str(r.fqdn)
+        })),
+        registries: rows.filter((r) => r.type === "microsoft.containerregistry/registries").map((r) => ({
+          ...shared(r),
+          sku: str(dig(r, "sku", "name")),
+          admin_user: isTrue(r.adminUser),
+          public_access: str(r.publicAccess),
+          login_server: str(r.loginServer)
+        }))
       };
     }
   });
@@ -36239,6 +36395,193 @@ boot((root, view) => {
         }),
         notes
       };
+    }
+  });
+}
+
+// dist/apps/views/credentials.js
+function appCredentials(apps, days, now = Date.now()) {
+  const rows = apps.flatMap((app) => {
+    const read = (list, kind) => (Array.isArray(list) ? list.filter(isJsonObject2) : []).map((c) => {
+      const expires = str(c.endDateTime);
+      const at = expires ? Date.parse(expires) : NaN;
+      const left = Number.isNaN(at) ? null : Math.floor((at - now) / 864e5);
+      return { app: str(app.displayName), app_id: str(app.appId), object_id: str(app.id), kind, name: str(c.displayName), key_id: str(c.keyId), expires, days_left: left, status: left === null ? "ok" : at <= now ? "expired" : left <= days ? "expiring" : "ok" };
+    });
+    return [...read(app.passwordCredentials, "secret"), ...read(app.keyCredentials, "certificate")];
+  });
+  return rows.sort((a, b) => (a.days_left ?? Infinity) - (b.days_left ?? Infinity) || 0);
+}
+function registerCredentialsView(server) {
+  registerView(server, {
+    name: "View_App_Credentials",
+    title: "App Credentials",
+    description: "Interactive expiry board for Entra ID app registrations: every client secret and certificate with its expiry, soonest first, and which have expired or expire soon. Read-only; shows names, key ids and dates, never a secret or its hint. Needs Microsoft Graph Application.Read.All or an equivalent directory role. The same data is returned as JSON for hosts without MCP Apps.",
+    inputSchema: { days: external_exports.number().int().min(1).max(365).optional().describe("Count a credential as expiring within this many days, 1-365. Default 30.") },
+    invoking: "Reading app credentials\u2026",
+    invoked: "App credentials ready",
+    page: {
+      title: "Entra App Credentials",
+      script: `
+boot((root, view) => {
+  const d = view.data;
+  const cls = { expired: 'bad', expiring: 'warn', ok: 'ok' };
+  root.innerHTML = '<h1>App credentials <span class="badge">' + d.applications + ' apps</span><span class="badge ' + (d.expired ? 'bad' : 'ok') + '">' + d.expired + ' expired</span><span class="badge ' + (d.expiring ? 'warn' : 'ok') + '">' + d.expiring + ' expire within ' + esc(d.days) + ' days</span>'
+    + (d.truncated ? '<span class="badge warn">truncated</span>' : '') + '</h1><div id="list"></div>';
+  table($('#list'), d.credentials ?? [], [
+    { key: 'status', label: 'Status', render: (v) => '<span class="badge ' + cls[v] + '">' + esc(v) + '</span>' },
+    { key: 'app', label: 'Application' }, { key: 'kind', label: 'Kind' }, { key: 'name', label: 'Name' },
+    { key: 'expires', label: 'Expires', render: (v) => esc(v ? v.slice(0, 10) : 'no date') },
+    { key: 'days_left', label: 'Days left' },
+    { key: 'app_id', label: 'Client id', render: (v) => '<span class="mono">' + esc(v) + '</span>' },
+  ], { sortKey: null, placeholder: 'Filter applications\u2026', empty: 'No app registration has a secret or certificate.' });
+});
+`
+    },
+    load: async ({ days }) => {
+      const within = days ?? 30;
+      const url2 = new URL(`${GRAPH_BASE}/applications`);
+      url2.searchParams.set("$top", "999");
+      url2.searchParams.set("$select", "id,appId,displayName,passwordCredentials,keyCredentials");
+      const { items, truncated } = await collectPaged(url2.toString(), GRAPH_RESOURCE);
+      const credentials = appCredentials(items, within);
+      return { days: within, applications: items.length, count: credentials.length, expired: credentials.filter((c) => c.status === "expired").length, expiring: credentials.filter((c) => c.status === "expiring").length, truncated, credentials };
+    }
+  });
+}
+
+// dist/apps/views/data-services.js
+var disabled = (v) => typeof v === "string" && v.toLowerCase() === "disabled";
+var oldTls = (v) => typeof v === "string" && /^(tls)?1[._][01]$/i.test(v);
+function storageFindings(p) {
+  const out = [];
+  const closed = disabled(p.publicNetworkAccess);
+  if (p.allowBlobPublicAccess !== false && !closed)
+    out.push("Anonymous blob access can be turned on");
+  if (p.supportsHttpsTrafficOnly === false)
+    out.push("HTTP allowed");
+  if (!p.minimumTlsVersion || oldTls(p.minimumTlsVersion))
+    out.push("TLS below 1.2 allowed");
+  if (!closed && str(dig(p, "networkAcls", "defaultAction")) !== "Deny")
+    out.push("Open to all networks");
+  if (p.allowSharedKeyAccess !== false)
+    out.push("Account keys work");
+  return out;
+}
+var ENGINES = {
+  "microsoft.sql/servers": "Azure SQL",
+  "microsoft.sql/managedinstances": "SQL Managed Instance",
+  "microsoft.dbforpostgresql/flexibleservers": "PostgreSQL",
+  "microsoft.dbformysql/flexibleservers": "MySQL",
+  "microsoft.documentdb/databaseaccounts": "Cosmos DB",
+  "microsoft.cache/redis": "Azure Cache for Redis"
+};
+function databaseFindings(type, p) {
+  const out = [];
+  const network = p.publicNetworkAccess ?? dig(p, "network", "publicNetworkAccess");
+  if (p.publicDataEndpointEnabled === true || typeof network === "string" && !disabled(network))
+    out.push("Public network access on");
+  if (oldTls(p.minimalTlsVersion) || oldTls(p.minimumTlsVersion))
+    out.push("TLS below 1.2 allowed");
+  if (p.enableNonSslPort === true)
+    out.push("Unencrypted port on");
+  if (type === "microsoft.sql/servers" && dig(p, "administrators", "azureADOnlyAuthentication") !== true)
+    out.push("SQL logins allowed");
+  if (type === "microsoft.documentdb/databaseaccounts" && p.disableLocalAuth !== true)
+    out.push("Account keys work");
+  return out;
+}
+var FINDINGS_JS = `
+const findings = (v) => v && v.length ? v.map((f) => '<span class="badge ' + (/Account keys|SQL logins/.test(f) ? '' : 'warn') + '">' + esc(f) + '</span>').join(' ') : '<span class="badge ok">none</span>';
+`;
+function registerStorageView(server) {
+  registerView(server, {
+    name: "View_Storage",
+    title: "Storage Accounts",
+    description: "Interactive storage account board: SKU, kind, region and access tier, with the settings that weaken each account (anonymous blob access, HTTP, old TLS, open to all networks, account keys), most findings first. Read-only; no keys or blobs are read. The same data is returned as JSON for hosts without MCP Apps.",
+    inputSchema: { ...subscriptionSchema },
+    invoking: "Reading storage accounts\u2026",
+    invoked: "Storage accounts ready",
+    page: {
+      title: "Azure Storage Accounts",
+      script: `${FINDINGS_JS}
+boot((root, view) => {
+  const d = view.data;
+  root.innerHTML = '<h1>Storage accounts <span class="badge">' + d.count + '</span><span class="badge ' + (d.with_findings ? 'warn' : 'ok') + '">' + d.with_findings + ' with findings</span>' + (d.truncated ? '<span class="badge warn">truncated</span>' : '') + '</h1><div id="list"></div>';
+  table($('#list'), d.storage_accounts ?? [], [
+    { key: 'name', label: 'Name' },
+    { key: 'findings', label: 'Findings', render: findings },
+    { key: 'sku', label: 'SKU' }, { key: 'kind', label: 'Kind' }, { key: 'access_tier', label: 'Tier' }, { key: 'location', label: 'Region' }, { key: 'resource_group', label: 'Resource group' },
+  ], { sortKey: null, placeholder: 'Filter accounts or findings\u2026', empty: 'No storage accounts in this subscription.' });
+});
+`
+    },
+    load: async ({ subscription_id }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const { rows, truncated } = await resourceGraph([sub], "resources | where type =~ 'microsoft.storage/storageaccounts' | project id, name, resourceGroup, location, kind, sku, properties | order by name asc");
+      const accounts = rows.map((r) => ({
+        id: str(r.id),
+        name: str(r.name),
+        findings: storageFindings(propsOf(r)),
+        sku: str(dig(r, "sku", "name")),
+        kind: str(r.kind),
+        access_tier: str(propsOf(r).accessTier),
+        location: str(r.location),
+        resource_group: str(r.resourceGroup)
+      }));
+      accounts.sort((a, b) => b.findings.length - a.findings.length);
+      return { subscription_id: sub, count: accounts.length, with_findings: accounts.filter((a) => a.findings.length).length, truncated, storage_accounts: accounts };
+    }
+  });
+}
+function registerDatabaseView(server) {
+  registerView(server, {
+    name: "View_Databases",
+    title: "Databases",
+    description: "Interactive database board across engines: Azure SQL, SQL Managed Instance, PostgreSQL, MySQL, Cosmos DB and Azure Cache for Redis, with version, state and the settings that weaken each server (public network access, old TLS, unencrypted port, password or key sign-in), most findings first. Read-only; no data or credentials are read. The same data is returned as JSON for hosts without MCP Apps.",
+    inputSchema: { ...subscriptionSchema },
+    invoking: "Reading databases\u2026",
+    invoked: "Databases ready",
+    page: {
+      title: "Azure Databases",
+      script: `${FINDINGS_JS}
+boot((root, view) => {
+  const d = view.data;
+  root.innerHTML = '<h1>Databases <span class="badge">' + d.count + '</span>' + Object.entries(d.by_engine ?? {}).map(([k, n]) => '<span class="badge">' + esc(k) + ' ' + n + '</span>').join('')
+    + '<span class="badge ' + (d.with_findings ? 'warn' : 'ok') + '">' + d.with_findings + ' with findings</span>' + (d.truncated ? '<span class="badge warn">truncated</span>' : '') + '</h1><div id="list"></div>';
+  table($('#list'), d.databases ?? [], [
+    { key: 'name', label: 'Server' }, { key: 'engine', label: 'Engine' },
+    { key: 'findings', label: 'Findings', render: findings },
+    { key: 'state', label: 'State', render: (v) => v ? '<span class="badge ' + (v === 'Ready' ? 'ok' : stateClass(v)) + '">' + esc(v) + '</span>' : '<span class="muted">\u2014</span>' },
+    { key: 'version', label: 'Version' }, { key: 'sku', label: 'SKU' }, { key: 'location', label: 'Region' }, { key: 'resource_group', label: 'Resource group' },
+  ], { sortKey: null, placeholder: 'Filter servers or findings\u2026', empty: 'No database servers in this subscription.' });
+});
+`
+    },
+    load: async ({ subscription_id }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const types = Object.keys(ENGINES).map((t) => `'${t}'`).join(", ");
+      const { rows, truncated } = await resourceGraph([sub], `resources | where type in~ (${types}) | project id, name, type = tolower(type), resourceGroup, location, sku, properties | order by name asc`);
+      const databases = rows.map((r) => {
+        const p = propsOf(r);
+        const type = str(r.type) ?? "";
+        return {
+          id: str(r.id),
+          name: str(r.name),
+          engine: ENGINES[type] ?? type,
+          findings: databaseFindings(type, p),
+          state: str(p.state) ?? str(p.provisioningState),
+          version: str(p.version) ?? str(p.redisVersion),
+          sku: str(dig(r, "sku", "name")) ?? str(dig(p, "sku", "name")),
+          location: str(r.location),
+          resource_group: str(r.resourceGroup)
+        };
+      });
+      databases.sort((a, b) => b.findings.length - a.findings.length);
+      const byEngine = {};
+      for (const db of databases)
+        byEngine[db.engine] = (byEngine[db.engine] ?? 0) + 1;
+      return { subscription_id: sub, count: databases.length, with_findings: databases.filter((x) => x.findings.length).length, by_engine: byEngine, truncated, databases };
     }
   });
 }
@@ -36643,6 +36986,166 @@ boot((root, view) => {
         deployments_error: readsTried > 0 && readsFailed === readsTried ? "Every deployment read failed; see the notes." : null,
         truncated: !!lockResult?.truncated || groups.length > scanned.length,
         notes
+      };
+    }
+  });
+}
+
+// dist/apps/views/network.js
+var strings = (one, many) => [...typeof one === "string" && one ? [one] : [], ...Array.isArray(many) ? many.filter((v) => typeof v === "string") : []];
+var ANYWHERE = /* @__PURE__ */ new Set(["*", "any", "internet", "0.0.0.0/0", "::/0"]);
+var anywhere = (prefixes) => prefixes.some((p) => ANYWHERE.has(p.toLowerCase()));
+var SENSITIVE_PORTS = [
+  [22, "SSH"],
+  [23, "Telnet"],
+  [445, "SMB"],
+  [1433, "SQL Server"],
+  [3306, "MySQL"],
+  [3389, "RDP"],
+  [5432, "PostgreSQL"],
+  [5985, "WinRM"],
+  [5986, "WinRM"],
+  [6379, "Redis"],
+  [27017, "MongoDB"]
+];
+function range(spec) {
+  if (spec === "*")
+    return [0, 65535];
+  const [from, to] = spec.split("-").map(Number);
+  return [from, to ?? from];
+}
+function internetOpenings(rules) {
+  const inbound = rules.map((rule) => {
+    const p = propsOf(rule);
+    return {
+      name: textOf(rule.name),
+      allow: textOf(p.access).toLowerCase() === "allow",
+      inbound: textOf(p.direction).toLowerCase() === "inbound",
+      priority: num(p.priority),
+      protocol: textOf(p.protocol) || "*",
+      open: anywhere(strings(p.sourceAddressPrefix, p.sourceAddressPrefixes)),
+      anySourcePort: strings(p.sourcePortRange, p.sourcePortRanges).includes("*"),
+      ports: strings(p.destinationPortRange, p.destinationPortRanges),
+      destinations: strings(p.destinationAddressPrefix, p.destinationAddressPrefixes)
+    };
+  }).filter((r) => r.inbound && r.open);
+  const denies = inbound.filter((r) => !r.allow && r.anySourcePort && r.destinations.includes("*"));
+  return inbound.filter((r) => r.allow).filter((r) => !denies.some((d) => d.priority < r.priority && (d.protocol === "*" || d.protocol.toLowerCase() === r.protocol.toLowerCase()) && r.ports.every((port) => d.ports.some((covered) => range(covered)[0] <= range(port)[0] && range(covered)[1] >= range(port)[1])))).sort((a, b) => a.priority - b.priority).map((r) => ({
+    rule: r.name,
+    priority: r.priority,
+    protocol: r.protocol,
+    ports: r.ports.join(", "),
+    destination: r.destinations.join(", ") || "(application security group)",
+    sensitive: [...new Set(SENSITIVE_PORTS.filter(([port]) => r.ports.some((spec) => range(spec)[0] <= port && port <= range(spec)[1])).map(([port, name]) => `${name} ${port}`))]
+  }));
+}
+function attachedTo(id) {
+  const parts = id?.split("/providers/").pop()?.split("/") ?? [];
+  return parts.length >= 3 ? `${parts[1]}/${parts[2]}` : null;
+}
+function registerNetworkView(server) {
+  registerView(server, {
+    name: "View_Network",
+    title: "Network Exposure",
+    description: "Interactive network exposure board: network security group rules that allow inbound traffic from the whole internet (remote administration and database ports flagged first), public IP addresses with what they are attached to, and virtual networks with their address space and peerings. Read-only. It reads the rules as configured; it does not test reachability. The same data is returned as JSON for hosts without MCP Apps.",
+    inputSchema: { ...subscriptionSchema, resource_group: external_exports.string().optional().describe("Only this resource group.") },
+    invoking: "Reading network configuration\u2026",
+    invoked: "Network exposure ready",
+    page: {
+      title: "Azure Network Exposure",
+      script: `
+boot((root, view) => {
+  const d = view.data;
+  const t = d.totals ?? {};
+  const kpi = (label, value, cls, meta) => '<div class="card"><div class="title">' + esc(label) + '</div><div class="big"' + (cls ? ' style="color:var(--' + cls + ')"' : '') + '>' + esc(value ?? '\u2014') + '</div><div class="meta">' + esc(meta) + '</div></div>';
+  root.innerHTML = '<h1>Network exposure' + (d.truncated ? ' <span class="badge warn">truncated</span>' : '') + '</h1><div class="grid">'
+    + kpi('Sensitive ports open', t.sensitive, t.sensitive ? 'bad' : 'ok', 'rules open to the internet')
+    + kpi('Internet rules', t.openings, t.openings ? 'warn' : 'ok', 'inbound allow from anywhere')
+    + kpi('Public IPs', t.public_ips, '', (t.unattached_ips ?? 0) + ' not attached')
+    + kpi('Virtual networks', t.vnets, '', (t.nsgs ?? 0) + ' security groups')
+    + '</div><h2>Rules open to the internet</h2><div id="rules"></div><h2>Public IP addresses</h2><div id="ips"></div><h2>Virtual networks</h2><div id="vnets"></div>';
+  table($('#rules'), d.openings ?? [], [
+    { key: 'sensitive', label: 'Exposes', render: (v) => v ? '<span class="badge bad">' + esc(v) + '</span>' : '<span class="muted">\u2014</span>' },
+    { key: 'nsg', label: 'Security group' },
+    { key: 'rule', label: 'Rule' },
+    { key: 'ports', label: 'Ports', render: (v) => '<span class="mono">' + esc(v) + '</span>' },
+    { key: 'protocol', label: 'Protocol' },
+    { key: 'priority', label: 'Priority' },
+    { key: 'attached', label: 'In use', render: (v) => v ? 'yes' : '<span class="muted">not attached</span>' },
+    { key: 'resource_group', label: 'Resource group' },
+  ], { sortKey: null, placeholder: 'Filter rules\u2026', empty: 'No inbound rule allows the whole internet.' });
+  table($('#ips'), d.public_ips ?? [], [
+    { key: 'name', label: 'Name' },
+    { key: 'address', label: 'Address', render: (v) => '<span class="mono">' + esc(v ?? '\u2014') + '</span>' },
+    { key: 'attached_to', label: 'Attached to', render: (v) => v ? esc(v) : '<span class="badge warn">not attached</span>' },
+    { key: 'sku', label: 'SKU' }, { key: 'allocation', label: 'Allocation' }, { key: 'location', label: 'Region' }, { key: 'resource_group', label: 'Resource group' },
+  ], { placeholder: 'Filter addresses\u2026', empty: 'No public IP addresses.' });
+  table($('#vnets'), d.vnets ?? [], [
+    { key: 'name', label: 'Name' },
+    { key: 'address_space', label: 'Address space', render: (v) => '<span class="mono">' + esc(v) + '</span>' },
+    { key: 'subnets', label: 'Subnets' }, { key: 'peerings', label: 'Peerings' }, { key: 'location', label: 'Region' }, { key: 'resource_group', label: 'Resource group' },
+  ], { placeholder: 'Filter networks\u2026', empty: 'No virtual networks.' });
+});
+`
+    },
+    load: async ({ subscription_id, resource_group }) => {
+      const sub = await resolveSubscription(subscription_id);
+      const rg = resource_group ? `| where resourceGroup =~ '${kqlLiteral(resource_group, "resource_group")}' ` : "";
+      const { rows, truncated } = await resourceGraph([sub], "resources | where type in~ ('microsoft.network/networksecuritygroups', 'microsoft.network/publicipaddresses', 'microsoft.network/virtualnetworks') " + rg + "| project id, name, type = tolower(type), resourceGroup, location, sku, properties | order by name asc", 5e3);
+      const of = (type) => rows.filter((r) => r.type === `microsoft.network/${type}`);
+      const count = (v) => Array.isArray(v) ? v.length : 0;
+      const openings = of("networksecuritygroups").flatMap((nsg) => {
+        const p = propsOf(nsg);
+        const rules = Array.isArray(p.securityRules) ? p.securityRules.filter(isJsonObject2) : [];
+        return internetOpenings(rules).map((o) => ({
+          ...o,
+          sensitive: o.sensitive.join(", "),
+          nsg: str(nsg.name),
+          attached: count(p.subnets) + count(p.networkInterfaces) > 0,
+          resource_group: str(nsg.resourceGroup),
+          nsg_id: str(nsg.id)
+        }));
+      });
+      openings.sort((a, b) => Number(!!b.sensitive) - Number(!!a.sensitive) || Number(b.attached) - Number(a.attached));
+      const publicIps = of("publicipaddresses").map((ip) => {
+        const p = propsOf(ip);
+        return {
+          id: str(ip.id),
+          name: str(ip.name),
+          address: str(p.ipAddress),
+          attached_to: attachedTo(str(dig(p, "ipConfiguration", "id"))) ?? attachedTo(str(dig(p, "natGateway", "id"))),
+          sku: str(dig(ip, "sku", "name")),
+          allocation: str(p.publicIPAllocationMethod),
+          location: str(ip.location),
+          resource_group: str(ip.resourceGroup)
+        };
+      });
+      const vnets = of("virtualnetworks").map((v) => {
+        const p = propsOf(v);
+        return {
+          id: str(v.id),
+          name: str(v.name),
+          address_space: strings(void 0, dig(p, "addressSpace", "addressPrefixes")).join(", "),
+          subnets: count(p.subnets),
+          peerings: count(p.virtualNetworkPeerings),
+          location: str(v.location),
+          resource_group: str(v.resourceGroup)
+        };
+      });
+      return {
+        subscription_id: sub,
+        truncated,
+        totals: {
+          sensitive: openings.filter((o) => o.sensitive).length,
+          openings: openings.length,
+          nsgs: of("networksecuritygroups").length,
+          public_ips: publicIps.length,
+          unattached_ips: publicIps.filter((ip) => !ip.attached_to).length,
+          vnets: vnets.length
+        },
+        openings,
+        public_ips: publicIps,
+        vnets
       };
     }
   });
@@ -67829,6 +68332,12 @@ function registerAppViews(server) {
   registerServicesView(server);
   registerGovernanceView(server);
   registerAccessView(server);
+  registerAlertsView(server);
+  registerNetworkView(server);
+  registerStorageView(server);
+  registerDatabaseView(server);
+  registerContainersView(server);
+  registerCredentialsView(server);
 }
 
 // dist/instructions.js
@@ -67986,6 +68495,44 @@ function registerSkills(server) {
       messages: [{ role: "user", content: { type: "text", text: promptText(skill) } }]
     }));
   }
+}
+
+// dist/tools/alerts.js
+var GUID2 = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
+var BARE = new RegExp(`^${GUID2}$`);
+var FULL = new RegExp(`^/subscriptions/(${GUID2})/(?:[^?#%\\\\]*/)?providers/Microsoft\\.AlertsManagement/alerts/(${GUID2})$`, "i");
+function parseAlertId(value) {
+  const id = value.trim();
+  if (BARE.test(id))
+    return { alert: id };
+  const match = FULL.exec(id);
+  if (!match)
+    throw new Error("alert_id must be an alert GUID or a full Microsoft.AlertsManagement/alerts id. Nothing was changed.");
+  return { subscription: match[1], alert: match[2] };
+}
+function registerAlertTools(server) {
+  defineTool(server, {
+    name: "Set_Alert_State",
+    title: "Set Alert State",
+    description: "Set the user response of a fired Azure Monitor alert to Acknowledged, Closed or New. It records who is handling the alert; it does not fix the resource or change the alert rule. Take alert_id from List_Fired_Alerts or View_Alerts.",
+    tier: "write",
+    cli: "az rest --method post --uri /subscriptions/<sub>/providers/Microsoft.AlertsManagement/alerts/<id>/changestate?api-version=2019-03-01&newState=<state>",
+    ref: { method: "POST", path: "/subscriptions/{sub}/providers/Microsoft.AlertsManagement/alerts/{alertId}/changestate", apiVersion: "2019-03-01" },
+    inputSchema: {
+      ...subscriptionSchema,
+      alert_id: external_exports.string().max(2e3).describe("Alert GUID, or the alert's full ARM id."),
+      state: external_exports.enum(["Acknowledged", "Closed", "New"]).describe("The new user response.")
+    },
+    handler: async ({ subscription_id, alert_id, state }) => {
+      const { subscription, alert } = parseAlertId(alert_id);
+      if (subscription && subscription_id && subscription.toLowerCase() !== subscription_id.trim().toLowerCase()) {
+        throw new Error("alert_id belongs to another subscription than subscription_id. Nothing was changed.");
+      }
+      const sub = await resolveSubscription(subscription ?? subscription_id);
+      const { status, body } = await armRequest(`/subscriptions/${sub}/providers/Microsoft.AlertsManagement/alerts/${alert}/changestate`, { apiVersion: "2019-03-01", method: "POST", query: { newState: state } });
+      return formatResult({ ok: true, http_status: status, alert_id: alert, state: (isJsonObject2(body) ? dig(propsOf(body), "essentials", "alertState") : null) ?? state });
+    }
+  });
 }
 
 // dist/cli-policy.js
@@ -69853,6 +70400,7 @@ function createServer(options = {}) {
   registerKeyVaultTools(server);
   registerGraphTools(server);
   registerMonitorTools(server);
+  registerAlertTools(server);
   registerCliTools(server);
   registerAppViews(server);
   if (options.upstream) {

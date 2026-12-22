@@ -39,7 +39,7 @@ test("tool surface: titles, tiers, confirm on every write, views carry ui meta",
     if (write) assert.equal(t._meta?.["anthropic/requiresUserInteraction"], true, `${t.name} interaction meta`);
   }
   const views = tools.filter((t) => t.name.startsWith("View_"));
-  assert.equal(views.length, 10);
+  assert.equal(views.length, 16);
   for (const v of views) assert.match(v._meta.ui.resourceUri, /^ui:\/\/azure\//);
   const html = await c.readResource({ uri: "ui://azure/estate.html" });
   assert.equal(html.contents[0].mimeType, "text/html;profile=mcp-app");

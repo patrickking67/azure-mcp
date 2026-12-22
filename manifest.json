@@ -704,6 +704,10 @@
       "description": "Run a KQL query against a Log Analytics workspace."
     },
     {
+      "name": "Set_Alert_State",
+      "description": "Set the user response of a fired Azure Monitor alert to Acknowledged, Closed or New."
+    },
+    {
       "name": "Az_CLI",
       "description": "Run any read-only Azure CLI command: every `az ..."
     },
@@ -754,6 +758,30 @@
     {
       "name": "View_Access",
       "description": "Interactive access board for one subscription: every Azure RBAC role assignment at and below it with the principal's name, the role, where it applies and whether the role is pri…"
+    },
+    {
+      "name": "View_Alerts",
+      "description": "Interactive board of fired Azure Monitor alerts: severity, whether the condition is still firing, the user response, the resource and the rule, unhandled and most severe first."
+    },
+    {
+      "name": "View_Network",
+      "description": "Interactive network exposure board: network security group rules that allow inbound traffic from the whole internet (remote administration and database ports flagged first), pub…"
+    },
+    {
+      "name": "View_Storage",
+      "description": "Interactive storage account board: SKU, kind, region and access tier, with the settings that weaken each account (anonymous blob access, HTTP, old TLS, open to all networks, acc…"
+    },
+    {
+      "name": "View_Databases",
+      "description": "Interactive database board across engines: Azure SQL, SQL Managed Instance, PostgreSQL, MySQL, Cosmos DB and Azure Cache for Redis, with version, state and the settings that wea…"
+    },
+    {
+      "name": "View_Containers",
+      "description": "Interactive container board: AKS clusters with power state, Kubernetes version and node count and Start and Stop buttons, Container Apps with running state and public address, a…"
+    },
+    {
+      "name": "View_App_Credentials",
+      "description": "Interactive expiry board for Entra ID app registrations: every client secret and certificate with its expiry, soonest first, and which have expired or expire soon."
     },
     {
       "name": "documentation",
